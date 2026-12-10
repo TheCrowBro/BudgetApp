@@ -104,7 +104,7 @@ app.whenReady().then(() => {
   protocol.handle('app', serve);
   const ses = session.defaultSession;
   // The app needs only file access (to the shared budget file the person picks) and the clipboard. Nothing else.
-  const allowed = new Set(['fileSystem', 'clipboard-sanitized-write']);
+  const allowed = new Set(['fileSystem', 'clipboard-sanitized-write', 'notifications']);
   ses.setPermissionRequestHandler((wc, perm, cb, details) => cb(allowed.has(perm) && isOurs(details.requestingUrl || wc.getURL())));
   ses.setPermissionCheckHandler((wc, perm, origin) => allowed.has(perm) && (origin || '').startsWith(ORIGIN));
   // No network: the page itself blocks outside connections, and so does the app.

@@ -31,11 +31,14 @@ Where it works:
 - **Chrome or Edge on a computer**: the same, but after the browser restarts it asks once to use the file again (tap **Reconnect**).
 - **Phones, Firefox and Safari**: these can't keep a file open, so use **Open budget file**, make your changes, then **Save budget file**.
 
-## Importing Chase statements
-- **PDF**: the monthly statement from chase.com → Statements.
-- **CSV** (most reliable): chase.com → Activity → Download → CSV.
-- **Paste**: open the PDF, press Ctrl+A, copy, and paste into the Import screen.
-If you import the same statement twice, the duplicate transactions are skipped.
+## Importing statements
+- **Any bank or card, CSV** (most reliable): on the bank's website, open the account's activity and choose Download/Export → CSV. Works with
+  Chase, Bank of America, Capital One, Citi, Amex, Discover, Wells Fargo (even its header-less CSV) and most credit unions.
+- **OFX / QFX** (the Quicken / Microsoft Money download most banks offer).
+- **Chase PDF**: the monthly statement from chase.com → Statements.
+- **Paste**: open a PDF, press Ctrl+A, copy, and paste into the Import screen.
+If you import the same statement twice, the duplicate transactions are skipped. If the statement shows a balance, the app can update one of your
+accounts with it.
 
 ## Categories
 When you change a transaction's category, the app remembers it for that store. It updates past purchases from that store and uses the same category for future imports.
@@ -44,6 +47,39 @@ When you change a transaction's category, the app remembers it for that store. I
 On the **Plans** tab, add something you're saving for with its price and either a month to buy it by or an amount to set aside each month.
 The app compares this with what you usually have left over (income minus spending, averaged over the last 3 full months) and tells you
 whether it fits, how much to set aside, and when you can buy it. Tap **Add savings** whenever you put money towards it, and **Bought it** when it's done.
+
+## Safe to spend
+Home shows one number: what's left this month after what you've spent, this month's bills that aren't in your purchases (paid from the bank, or
+still to come), and the money set aside for plans and yearly costs. It also shows about how much that is per day.
+
+## Bills
+**Bills** shows a calendar and the next 30 days. Add bills yourself or add the repeating charges the app finds. A bill counts as paid when a
+purchase from the same store for about the same amount appears near its due date (or tick it by hand; autopay bills count as paid on the day).
+**Turn on reminders** for a reminder 2 days before, whenever the app is open, and **Add to my calendar** for a calendar file with every bill and
+its reminder (Google Calendar, Outlook, Apple Calendar).
+
+## Yearly and irregular costs
+Under **Plans**: car insurance, Christmas, birthdays… The app works out what to set aside each month. **Paid it** starts the next round.
+
+## Accounts, net worth and debt payoff
+**Accounts** (under More on a phone): checking, savings, investments, cards and loans. Update the balances once a month to see net worth over
+time. With interest rates and minimum payments, the debt payoff plan shows your debt-free date and interest, paying the highest interest first
+or the smallest balance first, with any extra amount you choose.
+
+## Split, tags and refunds
+Edit a purchase to **Split** it into parts with their own categories, add **tags** (e.g. "Vacation 2027") to total up a trip or project, and link a
+refund to the purchase it refunds.
+
+## Weekly check-in
+Five minutes, once a week, from the card on Home: check new purchases, anything odd, budgets, what's coming up, and one win. It keeps a streak.
+
+## Password
+**Sync → Set a password** encrypts the budget file and backups (AES-256, with a key made from the password). Share the password with your
+spouse in person. If you both forget it, the file can't be opened. Data inside the app on each device is not encrypted.
+
+## Google Drive sync on phones (not switched on yet)
+The code is ready, but it needs a Google sign-in key for this app (a free Google Cloud OAuth client). Once it's added to `GDRIVE` in
+`index.html` (and Google's addresses to the page's Content-Security-Policy), phones sync with the shared file in Google Drive by themselves.
 
 ## Find unnecessary purchases
 The **Find unnecessary purchases** button (on Insights and Spending) lists purchases worth a second look: possible double charges, fees and
