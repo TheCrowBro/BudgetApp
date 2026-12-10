@@ -20,14 +20,16 @@ Your data is stored in the browser on each device and in one shared file, `famil
 The desktop app keeps its own data, separate from the browser's. To see the same budget everywhere, link every copy to the
 same `family-budget.json` file in Google Drive (below).
 
-## Share with your spouse (Google Drive)
-1. Install **Google Drive for desktop** so Drive shows up as a drive letter (for example `G:\My Drive`).
-2. In the app, go to **Sync → Create shared file** and save `family-budget.json` in a Drive folder.
-3. Share that Drive folder with your spouse.
-4. On each other device, go to **Sync → Link existing file** and pick the same file.
-   - Desktop Chrome/Edge: the app saves to the file automatically and picks up the other person's changes when you return to the window.
-   - Android: tap **Open shared file** (choose it from Drive), make your changes, then tap **Save shared file** and choose Drive.
-     Both people's edits are merged, so nothing gets overwritten.
+## Save to a file (on this computer or in Google Drive)
+Your budget is always kept on the device. On **Sync** you can also keep it in a file you choose:
+- **A file on this computer**: *Create a new file* suggests `Documents/Family Budget/family-budget.json`. Every change is saved into it a moment later.
+- **Google Drive, shared with your spouse**: install **Google Drive for desktop**, save the file in a Drive folder, share that folder, and each of you
+  chooses *Use an existing file* and picks the same file. Both people's edits are merged, so nothing gets overwritten.
+
+Where it works:
+- **Family Budget app for Windows or Mac**: remembers the file and opens it every time. It also notices changes saved by your spouse's copy.
+- **Chrome or Edge on a computer**: the same, but after the browser restarts it asks once to use the file again (tap **Reconnect**).
+- **Phones, Firefox and Safari**: these can't keep a file open, so use **Open budget file**, make your changes, then **Save budget file**.
 
 ## Importing Chase statements
 - **PDF**: the monthly statement from chase.com → Statements.

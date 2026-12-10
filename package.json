@@ -1,7 +1,7 @@
 {
   "name": "family-budget",
   "productName": "Family Budget",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Private household budget: income, spending, Chase statement import, plans and savings insights.",
   "author": "TheCrowBro",
   "homepage": "https://crowmade.app/budget/",
@@ -24,7 +24,7 @@
     "productName": "Family Budget",
     "copyright": "TheCrowBro",
     "directories": { "buildResources": "desktop/build", "output": "dist" },
-    "files": ["index.html", "manifest.json", "icon.svg", "icon-*.png", "desktop/main.js", "desktop/updater.js", "package.json"],
+    "files": ["index.html", "manifest.json", "icon.svg", "icon-*.png", "desktop/main.js", "desktop/preload.js", "desktop/updater.js", "package.json"],
     "asar": true,
     "win": {
       "icon": "desktop/build/icon.png",

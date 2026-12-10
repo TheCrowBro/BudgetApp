@@ -1,7 +1,7 @@
 // Family Budget for Windows and Mac: the same web app (index.html) in its own window.
 // The app is served from a private app:// address, so it gets its own saved data and never touches the network.
 'use strict';
-const { app, BrowserWindow, Menu, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
@@ -17,7 +17,8 @@ app.setAppUserModelId('app.crowmade.budget');
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
-const isOurs = url => { try { return new URL(url).origin === ORIGIN; } catch { return false; } };
+// (Node gives custom schemes no origin, so compare scheme and host)
+const isOurs = url => { try { const u = new URL(url); return u.protocol === 'app:' && u.host === 'budget'; } catch { return false; } };
 const openOut = url => { try { if (new URL(url).protocol === 'https:') shell.openExternal(url).catch(() => {}); } catch { /* not a link */ } };
 
 function serve(req) {
@@ -28,11 +29,55 @@ function serve(req) {
   return new Response(body, { headers: { 'Content-Type': TYPES[path.extname(name)] || 'application/octet-stream', 'Cache-Control': 'no-store' } });
 }
 
+/* ---------- the budget file (a file on this computer, or in a Google Drive folder) ---------- */
+// Its path is remembered in the app's settings, so the app opens it every time without asking.
+const SETTINGS = () => path.join(app.getPath('userData'), 'budget-file.json');
+let file = null; // {path, name, kind}
+let lastWritten = '';
+function loadSettings() { try { const f = JSON.parse(fs.readFileSync(SETTINGS(), 'utf8')); if (f && f.path) file = { path: f.path, name: path.basename(f.path), kind: f.kind === 'drive' ? 'drive' : 'local' }; } catch { file = null; } }
+function saveSettings() { fs.mkdirSync(path.dirname(SETTINGS()), { recursive: true }); fs.writeFileSync(SETTINGS(), JSON.stringify(file ? { path: file.path, kind: file.kind } : {})); }
+function watch() {
+  fs.unwatchFile(watch.p || ''); watch.p = file && file.path; if (!watch.p) return;
+  // Polling, because it also notices changes Google Drive for desktop makes to a synced file
+  fs.watchFile(watch.p, { interval: 2000 }, (cur, prev) => {
+    if (cur.mtimeMs === prev.mtimeMs || !win) return;
+    try { if (fs.readFileSync(watch.p, 'utf8') === lastWritten) return; } catch { return; }
+    win.webContents.send('file:changed');
+  });
+}
+const fromApp = e => isOurs(e.senderFrame && e.senderFrame.url);
+ipcMain.handle('file:info', e => (fromApp(e) && file ? { ...file, exists: fs.existsSync(file.path) } : null));
+ipcMain.handle('file:pick', async (e, create, kind) => {
+  if (!fromApp(e)) return null;
+  const dir = path.join(app.getPath('documents'), 'Family Budget');
+  const filters = [{ name: 'Family Budget data', extensions: ['json'] }];
+  let p = process.env.BUDGET_TEST_FILE; // automated tests only: skips the dialog
+  if (p) { /* test */ } else if (create) {
+    if (kind !== 'drive') fs.mkdirSync(dir, { recursive: true });
+    const r = await dialog.showSaveDialog(win, { title: 'Save your budget file', defaultPath: kind === 'drive' ? 'family-budget.json' : path.join(dir, 'family-budget.json'), filters });
+    if (r.canceled || !r.filePath) return null; p = r.filePath;
+  } else {
+    const r = await dialog.showOpenDialog(win, { title: 'Choose your budget file', defaultPath: kind === 'drive' ? undefined : dir, filters, properties: ['openFile'] });
+    if (r.canceled || !r.filePaths[0]) return null; p = r.filePaths[0];
+  }
+  file = { path: p, name: path.basename(p), kind: kind === 'drive' ? 'drive' : 'local' }; saveSettings(); watch();
+  return file;
+});
+ipcMain.handle('file:read', e => { if (!fromApp(e) || !file) return ''; try { return fs.readFileSync(file.path, 'utf8'); } catch (err) { if (err.code === 'ENOENT') return ''; throw err; } });
+ipcMain.handle('file:write', (e, text) => {
+  if (!fromApp(e) || !file) return false;
+  // Write beside it, then swap in, so a crash never leaves half a file
+  const tmp = file.path + '.saving'; fs.writeFileSync(tmp, text); lastWritten = text;
+  try { fs.renameSync(tmp, file.path); } catch { fs.copyFileSync(tmp, file.path); fs.rmSync(tmp, { force: true }); }
+  return true;
+});
+ipcMain.handle('file:forget', e => { if (!fromApp(e)) return false; file = null; saveSettings(); watch(); return true; });
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 860, minWidth: 380, minHeight: 500, show: false, backgroundColor: '#f4f6f8', title: 'Family Budget',
     icon: path.join(__dirname, 'build', 'icon.png'),
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true },
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true, preload: path.join(__dirname, 'preload.js') },
   });
   win.once('ready-to-show', () => win.show());
   // Links to websites open in the normal web browser; the window itself never leaves the app.
@@ -65,6 +110,7 @@ app.whenReady().then(() => {
   // No network: the page itself blocks outside connections, and so does the app.
   ses.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(app|devtools|blob|data|chrome-extension):/.test(d.url) }));
   menu();
+  loadSettings(); watch();
   createWindow();
   if (app.isPackaged && process.platform === 'win32') require('./updater.js').check();
   app.on('activate', () => { if (!win) createWindow(); });

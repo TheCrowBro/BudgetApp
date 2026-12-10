@@ -402,7 +402,7 @@ function welcome() {
     <div class="row" style="justify-content:center">
       <button class="btn primary" data-act="go" data-view="plan">1 · Add income</button>
       <button class="btn primary" data-act="go" data-view="import">2 · Import a Chase statement</button>
-      <button class="btn" data-act="go" data-view="sync">3 · Link the shared Google Drive file</button>
+      <button class="btn" data-act="go" data-view="sync">3 · Save to a file (this computer or Google Drive)</button>
     </div>
     <p style="margin-top:24px"><button class="btn sm" data-act="demo">Try it with sample data first</button></p>
   </div>`;
@@ -802,26 +802,29 @@ VIEWS.plan = () => {
 
 /* ---- sync ---- */
 VIEWS.sync = () => {
-  const fsa = 'showOpenFilePicker' in window;
-  const st = {ok: 'Linked and up to date', syncing: 'Syncing…', 'needs-permission': 'Linked – tap Reconnect to allow access again', error: 'Problem: ' + esc(sync.err), none: 'Not linked yet', unsupported: 'Manual mode'}[sync.state] || sync.state;
-  return `<h1>Share with your wife through Google Drive</h1>
+  const live_ = NATIVE || 'showOpenFilePicker' in window, drive = sync.kind === 'drive';
+  const st = {ok: 'Saving to this file', syncing: 'Saving…', 'needs-permission': 'The browser needs your OK again: tap Reconnect', error: 'Problem: ' + esc(sync.err), none: 'Not linked yet'}[sync.state] || '';
+  const choice = (kind, title, body) => `<div class="card" style="background:var(--bg)"><h3>${title}</h3><div class="help">${body}</div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" data-act="linkNew" data-kind="${kind}">Create a new file</button><button class="btn" data-act="linkOpen" data-kind="${kind}">Use an existing file</button></div></div>`;
+  return `<h1>Save your budget to a file</h1>
   <div class="grid g2">
-  <div class="card"><h2>Shared file</h2>
-    <div class="row"><span class="chip">${st}</span>${sync.handle ? `<span class="small faint">${esc(sync.handle.name)}${sync.last ? ' · last synced ' + sync.last.toLocaleTimeString() : ''}</span>` : ''}</div>
-    ${fsa ? `<div class="row" style="margin-top:14px">
-        ${sync.state === 'needs-permission' ? `<button class="btn primary" data-act="reconnect">Reconnect</button>` : ''}
-        ${sync.handle ? `<button class="btn primary" data-act="syncNow">Sync now</button><button class="btn" data-act="unlink">Unlink</button>` : `<button class="btn primary" data-act="linkNew">Create shared file</button><button class="btn" data-act="linkOpen">Link existing file</button>`}
-      </div>
-      <div class="help" style="margin-top:12px"><b>Desktop (Chrome or Edge) with Google Drive for desktop:</b><ol>
-        <li>One of you clicks <i>Create shared file</i> and saves <code>family-budget.json</code> in a Google Drive folder (e.g. <code>G:\\My Drive\\Budget</code>).</li>
-        <li>Share that Drive folder with your spouse.</li>
-        <li>On every other device, click <i>Link existing file</i> and pick the same file.</li></ol>
-        The app saves to the file a moment after every change and reads it again whenever you return to the window, merging both people's edits.</div>`
-    : `<div class="help" style="margin-top:12px">This browser can't keep a live link to a file, so sync takes two taps:</div>
-      <div class="row" style="margin-top:10px"><button class="btn primary" data-act="openShared">1 · Open shared file</button><button class="btn primary" data-act="saveShared">2 · Save shared file</button></div>
-      <div class="help" style="margin-top:12px"><ol><li><b>Open</b>: choose <code>family-budget.json</code> from Google Drive. Your spouse's changes are merged in; nothing is lost.</li><li>Make your changes.</li><li><b>Save</b>: choose Google Drive in the share menu and replace the old file (or download it and upload it to the Drive folder).</li></ol></div>`}
+  <div class="card"><h2>Budget file</h2>
+    ${sync.handle ? `<div class="row"><span class="chip">${drive ? 'Google Drive' : 'File on this computer'}</span><span class="chip">${st}</span></div>
+      <div class="small muted" style="margin-top:8px;word-break:break-all"><b>${esc(fileName())}</b>${sync.last ? ' · last saved ' + sync.last.toLocaleTimeString() : ''}</div>
+      <div class="row" style="margin-top:14px">
+        ${sync.state === 'needs-permission' ? `<button class="btn primary" data-act="reconnect">Reconnect</button>` : `<button class="btn primary" data-act="syncNow">Save now</button>`}
+        <button class="btn" data-act="linkOpen" data-kind="${sync.kind}">Use a different file</button><button class="btn" data-act="unlink">Stop using a file</button></div>
+      <div class="help" style="margin-top:12px">${drive ? 'Your spouse links the same file on their devices. Changes are saved a moment after you make them, and the other person\'s changes are merged in whenever you come back to the app.' : 'Every change is saved into this file a moment after you make it. Back the file up like any other document; you can move it to Google Drive later with <i>Use a different file</i>.'}${!NATIVE ? ' After the browser restarts it asks once for permission to use the file again (tap Reconnect).' : ''}</div>`
+    : live_ ? `<div class="help">Keep your budget in a file you control, as well as in this ${NATIVE ? 'app' : 'browser'}. Choose where:</div>
+      <div class="grid" style="gap:12px;margin-top:12px">
+        ${choice('local', 'A file on this computer', `Saved in a file such as <code>${MAC ? 'Documents/Family Budget/family-budget.json' : 'Documents\\Family Budget\\family-budget.json'}</code>. Just for this computer, and easy to back up.`)}
+        ${choice('drive', 'Google Drive, shared with your spouse', `Save the file in a Google Drive folder (with Google Drive for desktop it appears ${MAC ? 'in Finder under Google Drive' : 'as a drive, e.g. <code>G:\\My Drive\\Budget</code>'}), share that folder with your spouse, and each of you links the same file.`)}
+      </div>`
+    : `<div class="help">This browser can't keep a file open, so saving takes two taps:</div>
+      <div class="row" style="margin-top:10px"><button class="btn primary" data-act="openShared">1 · Open budget file</button><button class="btn primary" data-act="saveShared">2 · Save budget file</button></div>
+      <div class="help" style="margin-top:12px"><ol><li><b>Open</b>: choose your <code>family-budget.json</code> (from this phone's files or Google Drive). It's merged with what's here; nothing is lost.</li><li>Make your changes.</li><li><b>Save</b>: save it back over the old file (Files/Downloads, or Google Drive in the share menu).</li></ol>On a computer, Chrome, Edge or the Family Budget app can keep the file linked so this happens by itself.</div>`}
   </div>
-  <div class="card"><h2>Privacy</h2><div class="help">Your data never goes to any server run by this app. It lives in this browser's storage and in the one JSON file you pick. Google Drive only stores that file. No accounts, trackers, or analytics, and the page blocks outside connections. <a href="https://thecrowbro.github.io/BudgetApp/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="https://thecrowbro.github.io/BudgetApp/terms.html" target="_blank" rel="noopener">Terms of use</a></div>
+  <div class="card"><h2>Privacy</h2><div class="help">Your data never goes to any server run by this app. It lives on this device and in the one file you choose (on this computer or in your own Google Drive). No accounts, trackers, or analytics, and the page blocks outside connections. <a href="https://thecrowbro.github.io/BudgetApp/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="https://thecrowbro.github.io/BudgetApp/terms.html" target="_blank" rel="noopener">Terms of use</a></div>
     <h2 style="margin-top:18px">Backup</h2><div class="row"><button class="btn" data-act="exportJson">Download backup</button><button class="btn" data-act="openShared">Restore / merge from file</button></div>
     <h2 style="margin-top:18px">This device</h2><div class="small muted">${live(data.txns).length} transactions · ${live(data.incomes).length} income sources · ${live(data.statements).length} statements · ${live(data.goals).length} plans</div>
     <div class="row" style="margin-top:10px">${data.txns.some(t => t.source === 'demo' && !t.deleted) ? `<button class="btn" data-act="clearDemo">Remove sample data</button>` : ''}<button class="btn danger" data-act="wipe">Erase data on this device</button></div></div>
@@ -834,10 +837,22 @@ const idb = {
   async get(k) { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch (e) { return null; } },
   async set(k, v) { const db = await this.open(); return new Promise(res => { const tx = db.transaction('kv', 'readwrite'); v === undefined ? tx.objectStore('kv').delete(k) : tx.objectStore('kv').put(v, k); tx.oncomplete = tx.onerror = () => res(); }); },
 };
-const sync = {handle: null, state: 'none', last: null, err: '', busy: false, again: false};
+// Where the budget file lives. Two ways to reach it:
+//  - the Windows/Mac app (window.budgetFile, from desktop/preload.js): remembers the file's path, no permission prompts;
+//  - Chrome/Edge (File System Access): a file handle kept in IndexedDB; the browser asks again after a restart.
+// kind is only how the person described it: 'local' (a file on this computer) or 'drive' (in a Google Drive folder).
+const NATIVE = !!window.budgetFile, MAC = /Mac/i.test(navigator.platform || navigator.userAgent);
+const sync = {handle: null, kind: 'local', state: 'none', last: null, err: '', busy: false, again: false};
+const fileName = () => sync.handle ? (sync.handle.path || sync.handle.name) : '';
+async function fileRead() { return NATIVE ? budgetFile.read() : (await sync.handle.getFile()).text(); }
+async function fileWrite(text) { if (NATIVE) return budgetFile.write(text); const w = await sync.handle.createWritable(); await w.write(text); await w.close(); }
 async function initSync() {
+  if (NATIVE) {
+    const f = await budgetFile.info(); if (f) { sync.handle = f; sync.kind = f.kind || 'local'; await syncNow(); } else updateSyncPill();
+    budgetFile.onChange(() => syncNow(true)); return;
+  }
   if (!('showOpenFilePicker' in window)) { sync.state = 'unsupported'; updateSyncPill(); return; }
-  sync.handle = await idb.get('handle');
+  sync.handle = await idb.get('handle'); sync.kind = (await idb.get('kind')) || 'drive';
   if (!sync.handle) { updateSyncPill(); return; }
   const p = await sync.handle.queryPermission({mode: 'readwrite'});
   if (p === 'granted') await syncNow(); else { sync.state = 'needs-permission'; updateSyncPill(); }
@@ -847,12 +862,12 @@ async function syncNow(quiet) {
   if (sync.busy) { sync.again = true; return; }
   sync.busy = true; sync.state = 'syncing'; updateSyncPill();
   try {
-    const txt = await (await sync.handle.getFile()).text();
+    const txt = await fileRead();
     let changed = 0;
     if (txt.trim()) { const remote = JSON.parse(txt); if (!remote.schema) throw new Error('That file is not a Family Budget file'); const r = mergeData(data, normalize(remote)); data = r.data; changed = r.changed; }
     localStorage.setItem(STORE_KEY, JSON.stringify(data));
     const out = JSON.stringify(data);
-    if (out !== txt) { const w = await sync.handle.createWritable(); await w.write(out); await w.close(); }
+    if (out !== txt) await fileWrite(out);
     sync.state = 'ok'; sync.last = new Date(); sync.err = '';
     if (changed) safeRender();
   } catch (e) { sync.state = 'error'; sync.err = e.message; }
@@ -863,16 +878,20 @@ let syncTimer; function scheduleSync() { if (sync.handle && sync.state !== 'need
 function safeRender() { const a = document.activeElement; if (a && $('#app').contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { safeRender.pending = true; return; } render(); }
 function updateSyncPill() {
   const p = $('#syncPill'); p.className = 'sync-pill ' + ({ok: 'ok', syncing: 'ok', 'needs-permission': 'warn', error: 'err'}[sync.state] || '');
-  $('#syncTxt').textContent = {ok: 'Synced', syncing: 'Syncing…', 'needs-permission': 'Reconnect Drive', error: 'Sync problem', none: 'Not shared yet', unsupported: 'Manual sync'}[sync.state] || '';
+  $('#syncTxt').textContent = {ok: sync.kind === 'drive' ? 'Synced' : 'Saved to file', syncing: 'Saving…', 'needs-permission': 'Reconnect file', error: 'File problem', none: 'Not saved to a file', unsupported: 'Manual save'}[sync.state] || '';
 }
-async function linkFile(create) {
+async function linkFile(create, kind) {
   try {
-    const opts = {types: [{description: 'Family Budget data', accept: {'application/json': ['.json']}}]};
-    const h = create ? await showSaveFilePicker({...opts, suggestedName: 'family-budget.json'}) : (await showOpenFilePicker(opts))[0];
-    if ((await h.requestPermission({mode: 'readwrite'})) !== 'granted') return toast('Permission was not granted');
-    sync.handle = h; sync.state = 'ok'; await idb.set('handle', h);
-    await syncNow(); render(); toast(create ? 'Shared file created – now share its Drive folder with your spouse' : 'Linked – both sets of data merged');
-  } catch (e) { if (e.name !== 'AbortError') toast('Could not link: ' + e.message); }
+    if (NATIVE) { const f = await budgetFile.pick(create, kind); if (!f) return; sync.handle = f; sync.kind = kind; sync.state = 'ok'; }
+    else {
+      const opts = {types: [{description: 'Family Budget data', accept: {'application/json': ['.json']}}], id: 'budget', ...(kind === 'local' ? {startIn: 'documents'} : {})};
+      const h = create ? await showSaveFilePicker({...opts, suggestedName: 'family-budget.json'}) : (await showOpenFilePicker(opts))[0];
+      if ((await h.requestPermission({mode: 'readwrite'})) !== 'granted') return toast('Permission was not granted');
+      sync.handle = h; sync.kind = kind; sync.state = 'ok'; await idb.set('handle', h); await idb.set('kind', kind);
+    }
+    await syncNow(); render();
+    toast(create ? (kind === 'drive' ? 'File created. Now share its Drive folder with your spouse.' : 'Saved. Every change now goes into this file.') : 'Linked. The file and this device are merged.');
+  } catch (e) { if (e.name !== 'AbortError') toast('Could not use that file: ' + e.message); }
 }
 window.addEventListener('focus', () => syncNow(true));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(true); });
@@ -1247,10 +1266,11 @@ const ACT = {
     for (const c of CAT_NAMES) { if (c === 'Payment') continue; const a = sum(spendInMonths(ms).filter(t => t.category === c), t => t.amount) / 3; if (a < 5) continue;
       const b = data.budgets.find(x => x.id === c); const amt = Math.round(a * .9 / 10) * 10; if (b) Object.assign(b, {amount: amt, deleted: false, updatedAt: t0}); else data.budgets.push({id: c, amount: amt, updatedAt: t0}); }
     save(); render(); toast('Budgets set 10% under your 3-month average'); },
-  linkNew: () => linkFile(true), linkOpen: () => linkFile(false),
+  linkNew: el => linkFile(true, el.dataset.kind), linkOpen: el => linkFile(false, el.dataset.kind),
   reconnect: async () => { if ((await sync.handle.requestPermission({mode: 'readwrite'})) === 'granted') { sync.state = 'ok'; await syncNow(); render(); } },
   syncNow: async () => { await syncNow(); render(); toast(sync.state === 'ok' ? 'Synced' : 'Sync problem: ' + sync.err); },
-  unlink: async () => { await idb.set('handle', undefined); sync.handle = null; sync.state = 'none'; render(); },
+  unlink: async () => { if (!confirm('Stop saving to this file? The file is kept, and your data stays on this device.')) return;
+    if (NATIVE) await budgetFile.forget(); else { await idb.set('handle', undefined); await idb.set('kind', undefined); } sync.handle = null; sync.state = 'none'; render(); },
   openShared: () => $('#jsonIn').click(),
   saveShared: async () => {
     const file = new File([JSON.stringify(data)], 'family-budget.json', {type: 'application/json'});
@@ -1275,7 +1295,7 @@ const ACT = {
   goalDone: el => { const g = getLive(data.goals, el.dataset.id); Object.assign(g, {done: true, doneAt: todayISO(), updatedAt: now()}); save(); render(); toast(`Enjoy your ${g.name}!`); },
   demo: loadDemo,
   clearDemo: () => { const t0 = now(); data.txns.concat(data.incomes, data.goals, data.deposits).filter(x => x.source === 'demo' && !x.deleted).forEach(x => { x.deleted = true; x.updatedAt = t0; }); save(); render(); toast('Sample data removed'); },
-  wipe: async () => { if (!confirm('Erase all budget data stored in this browser? The shared Drive file is not touched.')) return; localStorage.removeItem(STORE_KEY); await idb.set('handle', undefined); location.reload(); },
+  wipe: async () => { if (!confirm('Erase all budget data stored in this browser? Your budget file is not touched.')) return; localStorage.removeItem(STORE_KEY); await idb.set('handle', undefined); if (NATIVE) await budgetFile.forget(); location.reload(); },
 };
 const CHG = {
   month: el => { ui.month = el.value; render(); },
