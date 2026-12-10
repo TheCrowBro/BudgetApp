@@ -81,6 +81,33 @@ spouse in person. If you both forget it, the file can't be opened. Data inside t
 The code is ready, but it needs a Google sign-in key for this app (a free Google Cloud OAuth client). Once it's added to `GDRIVE` in
 `index.html` (and Google's addresses to the page's Content-Security-Policy), phones sync with the shared file in Google Drive by themselves.
 
+## Freelance business
+**Business** keeps a freelancer's money apart: client payments (they also count as household income), business purchases (tick
+**Business expense** on a purchase, and **Always for this store** to mark that store's future imports too), and business miles.
+It shows profit, money to set aside for tax (a % you choose), the four US quarterly estimated-tax dates with what to pay, and
+downloads a CSV for your accountant. Business purchases show as one *Business* category in household spending. Not tax advice.
+
+## Price rises, budget pace and fun money
+- **Price went up**: flags a bill or subscription that now costs more than it used to.
+- **Budget heads-up**: Home warns when a category is ahead of pace or over budget (and a reminder, if reminders are on).
+- **Fun money**: set a monthly allowance for each person under **Income**, mark purchases as fun money, and Home shows what's left.
+
+## Emergency fund
+On **Accounts**: how many months of essentials your savings and cash accounts cover, against a goal of 3 to 12 months.
+
+## What if…?
+Try cutting categories, cancelling subscriptions or earning more, and see the new left-over amount, Safe to spend, debt-free date and plan
+dates. **Make these my budgets** turns the cuts into budgets.
+
+## Year in review and tax export
+**Year**: income, spending, savings rate, each category against last year, and the top 10 stores. The tax export downloads a CSV of the
+categories and tags you tick (tag donations *charity*, medical costs *medical*…).
+
+## Receipts and quick add
+- Edit a purchase to add a **receipt photo**. Photos are shrunk on the device and kept in your budget file.
+- **Quick add**: in *Add a purchase*, paste a bank text or email to fill it in. With the app installed on Android, **Share** a bank text to
+  Family Budget to do the same.
+
 ## Find unnecessary purchases
 The **Find unnecessary purchases** button (on Insights and Spending) lists purchases worth a second look: possible double charges, fees and
 interest, buys much bigger than usual at a store, delivery orders, subscriptions and small frequent habits. Groceries, bills, gas and health are
