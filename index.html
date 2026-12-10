@@ -102,8 +102,8 @@ details summary{cursor:pointer;color:var(--brand);font-weight:500}
 @media (max-width:760px){
   #nav{display:none} .topbar{padding:10px 14px}
   main{padding:14px 12px 110px}
-  #bnav{display:grid;grid-template-columns:repeat(7,1fr);position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);z-index:20;padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
-  #bnav .navbtn{flex-direction:column;gap:2px;font-size:10.5px;padding:6px 0;justify-content:center}
+  #bnav{display:grid;grid-template-columns:repeat(8,1fr);position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);z-index:20;padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+  #bnav .navbtn{flex-direction:column;gap:2px;font-size:10px;padding:6px 0;justify-content:center;min-width:0;overflow:hidden}
   #bnav .navbtn svg{width:21px;height:21px}
   .fab{bottom:calc(78px + env(safe-area-inset-bottom));right:16px}
   .stat .val{font-size:21px}
@@ -164,6 +164,8 @@ const ICON = {
   sync: '<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
 };
 const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
 
@@ -231,8 +233,8 @@ function categorize(raw, merchant, hint) {
 
 /* ================= data ================= */
 const STORE_KEY = 'familyBudget.v1';
-const COLLS = ['incomes', 'txns', 'rules', 'budgets', 'statements'];
-function emptyData() { return {schema: 1, settings: {people: ['Me', 'Wife'], updatedAt: 0}, incomes: [], txns: [], rules: [], budgets: [], statements: []}; }
+const COLLS = ['incomes', 'txns', 'rules', 'budgets', 'statements', 'goals', 'deposits', 'marks'];
+function emptyData() { return {schema: 1, settings: {people: ['Me', 'Wife'], updatedAt: 0}, incomes: [], txns: [], rules: [], budgets: [], statements: [], goals: [], deposits: [], marks: []}; }
 function normalize(d) { const e = emptyData(); for (const k of Object.keys(e)) if (d[k] === undefined) d[k] = e[k]; return d; }
 function load() { try { const d = JSON.parse(localStorage.getItem(STORE_KEY)); if (d && d.schema) return normalize(d); } catch (e) {} return emptyData(); }
 let data = load();
@@ -281,17 +283,18 @@ function byMerchant(txs) {
 }
 
 /* ================= UI state & router ================= */
-const VIEWS_META = [['home', 'Home', 'home'], ['tx', 'Spending', 'list'], ['stores', 'Stores', 'store'], ['insights', 'Insights', 'bulb'], ['import', 'Import', 'upload'], ['plan', 'Income', 'plan'], ['sync', 'Sync', 'sync']];
+const VIEWS_META = [['home', 'Home', 'home'], ['tx', 'Spending', 'list'], ['stores', 'Stores', 'store'], ['insights', 'Insights', 'bulb'], ['goals', 'Plans', 'target'], ['import', 'Import', 'upload'], ['plan', 'Income', 'plan'], ['sync', 'Sync', 'sync']];
 const ui = {view: 'home', month: null, tx: {month: '', cat: '', person: '', q: '', limit: 300}, stores: {q: '', period: '12', open: null}, ins: {range: 3}, imp: null};
 function navHTML() { return VIEWS_META.map(([v, l, i]) => `<button class="navbtn" data-act="go" data-view="${v}">${icon(i)}<span>${l}</span></button>`).join(''); }
 $('#nav').innerHTML = navHTML(); $('#bnav').innerHTML = navHTML();
 function go(v) { ui.view = v; history.replaceState(null, '', '#' + v); render(); window.scrollTo(0, 0); }
 function render() {
   if (!ui.month || !dataMonths().includes(ui.month)) ui.month = defaultMonth();
-  $$('.navbtn').forEach(b => b.classList.toggle('active', b.dataset.view === ui.view));
+  $$('.navbtn').forEach(b => b.classList.toggle('active', b.dataset.view === (ui.view === 'review' ? 'insights' : ui.view)));
   $('#app').innerHTML = (VIEWS[ui.view] || VIEWS.home)();
   if (ui.view === 'tx') renderTxList();
   if (ui.view === 'stores') renderStores();
+  $('.fab').style.display = ['home', 'tx', 'stores', 'insights'].includes(ui.view) ? '' : 'none';
   updateSyncPill();
 }
 function defaultMonth() {
@@ -389,7 +392,7 @@ function welcome() {
 /* ---- transactions ---- */
 VIEWS.tx = () => {
   const f = ui.tx;
-  return `<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Spending</h1><span class="spacer"></span><button class="btn primary" data-act="addTx">+ Add purchase</button></div>
+  return `<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Spending</h1><span class="spacer"></span><button class="btn" data-act="go" data-view="review">${icon('search').replace('<svg', '<svg style="width:15px;height:15px;vertical-align:-2px;margin-right:4px"')}Find unnecessary purchases</button><button class="btn primary" data-act="addTx">+ Add purchase</button></div>
   <div class="card">
     <div class="row">
       <input type="search" id="txQ" placeholder="Search store, city, description, note…" value="${esc(f.q)}" data-inp="txQ" style="flex:2;min-width:200px">
@@ -466,7 +469,7 @@ VIEWS.insights = () => {
   const txs = spendInMonths(ms), months = Math.max(1, ms.filter(m => txs.some(t => t.date.startsWith(m))).length);
   const cards = buildInsights(txs, ms, months, end);
   const total = sum(cards, c => c.save || 0);
-  return `<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Where you could save</h1><span class="spacer"></span>
+  return `<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Where you could save</h1><button class="btn primary" data-act="go" data-view="review">${icon('search').replace('<svg', '<svg style="width:15px;height:15px;vertical-align:-2px;margin-right:4px"')}Find unnecessary purchases</button><span class="spacer"></span>
     <div class="seg">${[[3, '3 months'], [6, '6 months'], [12, '12 months'], ['all', 'All']].map(([v, l]) => `<button class="${ui.ins.range == v ? 'on' : ''}" data-act="insRange" data-v="${v}">${l}</button>`).join('')}</div></div>
   ${txs.length ? `<div class="card" style="margin-bottom:16px;background:var(--brand2);border-color:transparent"><div class="row"><div><div class="small muted">Possible yearly savings found</div><div style="font-size:30px;font-weight:800;color:var(--brand)">${money0(total)}</div></div><span class="spacer"></span><div class="small muted" style="max-width:440px">Based on ${months} month${months === 1 ? '' : 's'} of spending (${money0(sum(txs, t => t.amount))} total). Estimates assume realistic cuts, not stopping everything. Highest-impact items first.</div></div></div>
   <div class="grid g2">${cards.map(c => `<div class="card ins ${c.sev}"><div class="row" style="align-items:flex-start"><div style="flex:1"><h2 style="margin-bottom:4px">${c.title}</h2><div class="small muted">${c.body}</div></div>${c.save ? `<div class="num"><div class="save">${money0(c.save)}</div><div class="small faint">per year</div></div>` : ''}</div>${c.list ? `<ul class="small">${c.list.join('')}</ul>` : ''}</div>`).join('')}</div>`
@@ -533,6 +536,169 @@ function buildInsights(txs, ms, months, end) {
   if (top.length) out.push({sev: 'low', title: 'Your 5 biggest stores', save: 0, body: `These take ${(sum(top, e => e.total) / Math.max(1, sum(txs, t => t.amount)) * 100).toFixed(0)}% of all spending. Small changes here have the biggest effect.`,
     list: top.map(e => li(`${esc(e.name)} <span class="faint">×${e.count}</span>`, money0(perMo(e.total)) + '/mo'))});
   return out.sort((a, b) => (b.save || 0) - (a.save || 0));
+}
+
+/* ---- unnecessary purchases finder ---- */
+const DELIVERY_RE = /DOORDASH|UBER ?EATS|GRUBHUB|POSTMATES|INSTACART|GOPUFF|SEAMLESS|CAVIAR|DD \*/i;
+const STREAM_RE = /NETFLIX|HULU|DISNEY|HBO|MAX\.COM|PEACOCK|PARAMOUNT|SPOTIFY|YOUTUBE|APPLE ?TV|SIRIUS|AUDIBLE|STARZ|SHOWTIME|CRUNCHYROLL/i;
+const isWant = t => CAT[t.category]?.kind === 2 && t.category !== 'Fees & Interest';
+const median = a => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+const markOf = k => live(data.marks).find(x => x.id === k)?.v || '';
+function scanRange() {
+  const end = defaultMonth(), n = ui.ins.range;
+  const ms = n === 'all' ? dataMonths().filter(m => live(data.txns).some(t => t.date.startsWith(m))).reverse() : lastN(end, n);
+  const txs = spendInMonths(ms), months = Math.max(1, ms.filter(m => txs.some(t => t.date.startsWith(m))).length);
+  return {ms, txs, months};
+}
+function findUnneeded(txs, months) {
+  const out = [], used = new Set(), buys = txs.filter(t => t.amount > 0).sort((a, b) => a.date.localeCompare(b.date));
+  const take = ts => { ts.forEach(t => used.add(t.id)); return ts; };
+  const free = ts => ts.filter(t => !used.has(t.id));
+  // 1. Possible double charges
+  for (let i = 0; i < buys.length; i++) for (let j = i + 1; j < buys.length; j++) { const a = buys[i], b = buys[j];
+    if ((Date.parse(b.date) - Date.parse(a.date)) / 864e5 > 2) break;
+    if (!used.has(b.id) && mKey(a.merchant) === mKey(b.merchant) && Math.abs(a.amount - b.amount) < .005 && a.amount >= 5)
+      out.push({key: 'dup:' + b.id, tag: 'Double charge?', title: b.merchant, txs: take([b]), save: b.amount, sev: 'high',
+        why: `Charged ${money(b.amount)} on ${a.date} and again on ${b.date}. If you only bought it once, dispute the second charge with Chase.`}); }
+  // 2. Fees and interest
+  for (const t of free(buys.filter(t => t.category === 'Fees & Interest')))
+    out.push({key: 'fee:' + t.id, tag: 'Fee', title: t.merchant, txs: take([t]), save: t.amount, sev: 'high',
+      why: 'Interest and fees buy nothing. Paying the full balance on autopay stops interest, and Chase will often waive a first late fee if you call.'});
+  // 3. Much bigger than usual at that store
+  const hist = new Map(); for (const t of live(data.txns)) if (t.amount > 0 && isSpend(t)) { const k = mKey(t.merchant); (hist.get(k) || hist.set(k, []).get(k)).push(t.amount); }
+  for (const t of free(buys.filter(isWant))) { const h = hist.get(mKey(t.merchant)) || []; if (h.length < 4) continue; const med = median(h);
+    if (t.amount >= 40 && t.amount > med * 2.5) out.push({key: 'big:' + t.id, tag: 'Bigger than usual', title: t.merchant, txs: take([t]), save: t.amount - med, sev: 'med',
+      why: `${money(t.amount)} is about ${(t.amount / med).toFixed(1)}× what you usually spend at ${esc(t.merchant)} (${money(med)}). Worth checking it was planned.`}); }
+  // 4. Delivery orders, 5. subscriptions, 6. small habits (grouped by store)
+  for (const e of byMerchant(free(buys))) {
+    const ts = e.txs, tot = sum(ts, t => t.amount), perMo = tot / months, avg = tot / ts.length;
+    if (ts.some(t => DELIVERY_RE.test(t.rawDesc || '') || DELIVERY_RE.test(t.merchant))) {
+      out.push({key: 'deliv:' + e.key, tag: 'Delivery', title: e.name, txs: take(ts), save: tot * .3, sev: 'med',
+        why: `${ts.length} order${ts.length === 1 ? '' : 's'}, about ${money0(perMo)} a month. Delivery fees, service fees and menu mark-ups add 20–40% to each order; picking up or cooking at home saves most of that.`});
+      continue; }
+    const mset = new Set(ts.map(t => t.date.slice(0, 7))), amts = ts.map(t => t.amount);
+    const steady = Math.max(...amts) - Math.min(...amts) <= Math.max(1, avg * .15);
+    const recurring = (e.category === 'Subscriptions' || (mset.size >= 2 && steady && ts.length <= mset.size + 1)) && !['Utilities & Phone', 'Home', 'Groceries', 'Gas & Auto', 'Health & Fitness'].includes(e.category);
+    if (recurring || (STREAM_RE.test(e.name) && ts.length)) {
+      const monthly = ts.slice().sort((a, b) => b.date.localeCompare(a.date))[0].amount;
+      out.push({key: 'sub:' + e.key, tag: 'Subscription', title: e.name, txs: take(ts), save: tot, sev: 'low', stream: STREAM_RE.test(e.name), monthly,
+        why: `A repeat charge of about ${money(monthly)} a month (${money0(monthly * 12)} a year). Cancel it if nobody used it in the last month; you can sign up again when you need it.`});
+      continue; }
+    if (ts.every(isWant) && avg < 20 && ts.length / months >= 4)
+      out.push({key: 'habit:' + e.key, tag: 'Small habit', title: e.name, txs: take(ts), save: tot * .5, sev: 'low',
+        why: `${(ts.length / months).toFixed(0)} visits a month at about ${money(avg)} each, ${money0(perMo)} a month. Each one is small, but halving them saves ${money0(perMo / 2 * 12)} a year.`});
+  }
+  const streams = out.filter(f => f.stream);
+  if (streams.length >= 2) for (const f of streams) f.why += ` You pay for ${streams.length} streaming services; keeping one or two and rotating the rest saves the most.`;
+  for (const f of out) f.total = sum(f.txs, t => t.amount);
+  return out.sort((a, b) => b.save - a.save);
+}
+// Monthly money freed by cutting what the finder found (skipping anything marked "needed")
+function unneededMonthly() { const {txs, months} = scanRange(); return sum(findUnneeded(txs, months).filter(f => markOf(f.key) !== 'needed'), f => f.save) / months; }
+VIEWS.review = () => {
+  const {txs, months} = scanRange(), flags = findUnneeded(txs, months);
+  const open = flags.filter(f => markOf(f.key) !== 'needed'), kept = flags.filter(f => markOf(f.key) === 'needed');
+  const no = open.filter(f => markOf(f.key) === 'unneeded'), save = sum(open, f => f.save);
+  const card = f => { const m = markOf(f.key);
+    return `<div class="card ins ${f.sev}"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div style="flex:1;min-width:0"><div class="row" style="gap:8px"><h2 style="margin:0">${esc(f.title)}</h2><span class="chip">${f.tag}</span>${m === 'unneeded' ? '<span class="chip" style="background:var(--bad);color:#fff">Not needed</span>' : ''}</div>
+      <div class="small muted" style="margin-top:6px">${f.why}</div></div><div class="num"><div style="font-weight:700">${money(f.total)}</div><div class="small faint">${f.txs.length} purchase${f.txs.length === 1 ? '' : 's'}</div></div></div>
+      <ul class="small">${f.txs.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4).map(t => `<li>${t.date} · ${esc(t.person || 'Joint')}<span style="float:right" class="num">${money(t.amount)}</span></li>`).join('')}${f.txs.length > 4 ? `<li class="faint">and ${f.txs.length - 4} more</li>` : ''}</ul>
+      <div class="row" style="margin-top:10px"><span class="small pos" style="font-weight:600">Could save ${money0(f.save / months * 12)}/yr</span><span class="spacer"></span>
+      ${m === 'needed' ? `<button class="btn sm" data-act="mark" data-k="${f.key}" data-v="">Undo</button>` : `<button class="btn sm" data-act="mark" data-k="${f.key}" data-v="needed">Needed it</button><button class="btn sm ${m === 'unneeded' ? '' : 'danger'}" data-act="mark" data-k="${f.key}" data-v="${m === 'unneeded' ? '' : 'unneeded'}">${m === 'unneeded' ? 'Undo' : 'Not needed'}</button>`}</div></div>`; };
+  return `<div class="row" style="margin-bottom:12px"><button class="btn sm" data-act="go" data-view="insights">← Insights</button><h1 style="margin:0">Unnecessary purchases</h1><span class="spacer"></span>
+    <div class="seg">${[[3, '3 months'], [6, '6 months'], [12, '12 months'], ['all', 'All']].map(([v, l]) => `<button class="${ui.ins.range == v ? 'on' : ''}" data-act="insRange" data-v="${v}">${l}</button>`).join('')}</div></div>
+  ${!txs.length ? '<div class="card empty">Import a statement or add purchases first.</div>' : `
+  <div class="card" style="margin-bottom:16px;background:var(--brand2);border-color:transparent"><div class="row"><div><div class="small muted">Could save by cutting these</div><div style="font-size:30px;font-weight:800;color:var(--brand)">${money0(save / months * 12)}<span style="font-size:15px;font-weight:600"> a year</span></div></div><span class="spacer"></span>
+    <div class="small muted" style="max-width:440px">${open.length} thing${open.length === 1 ? '' : 's'} to look at from ${months} month${months === 1 ? '' : 's'} of spending: double charges, fees, unusually big buys, delivery, subscriptions and small habits. Tap <b>Needed it</b> to hide one, or <b>Not needed</b> to keep it on the list. ${no.length ? `You've marked ${no.length} as not needed (${money0(sum(no, f => f.save) / months)}/month).` : ''} Groceries, bills, gas and health are never flagged.</div></div></div>
+  ${open.length ? `<div class="grid g2">${open.map(card).join('')}</div>` : '<div class="card empty">Nothing looks unnecessary in this period. Nice work.</div>'}
+  ${kept.length ? `<details style="margin-top:16px"><summary>${kept.length} marked as needed</summary><div class="grid g2" style="margin-top:12px">${kept.map(card).join('')}</div></details>` : ''}`}`;
+};
+
+/* ---- plans for future purchases ---- */
+const monthsBetween = (a, b) => { const [y1, m1] = a.split('-').map(Number), [y2, m2] = b.split('-').map(Number); return (y2 - y1) * 12 + (m2 - m1); };
+// Average left over per month (income − spending), from the last 3 full months that have purchases
+function leftoverInfo() {
+  const cur = thisMonth(); let ms = dataMonths().filter(m => m < cur && live(data.txns).some(t => t.date.startsWith(m))).slice(0, 3);
+  if (!ms.length) ms = [cur];
+  const inc = sum(ms, m => incomeFor(m)) / ms.length, sp = sum(ms, m => spendTotal(m)) / ms.length;
+  return {ms, inc, sp, left: inc - sp};
+}
+const goalSaved = g => (g.saved || 0) + sum(live(data.deposits).filter(d => d.goal === g.id), d => d.amount);
+function planGoals() {
+  const L = leftoverInfo(), cur = thisMonth(), goals = live(data.goals).filter(g => !g.done).sort((a, b) => (a.by || '9999').localeCompare(b.by || '9999') || (a.createdAt || 0) - (b.createdAt || 0));
+  let used = 0; const rows = [];
+  const order = [...goals.filter(g => g.by || g.monthly > 0), ...goals.filter(g => !g.by && !(g.monthly > 0))];
+  for (const g of order) {
+    const saved = goalSaved(g), rem = Math.max(0, g.cost - saved); let monthly, ready, mode;
+    if (g.by) { mode = 'by'; const n = Math.max(1, monthsBetween(cur, g.by) + 1); monthly = rem / n; ready = g.by; }
+    else if (g.monthly > 0) { mode = 'monthly'; monthly = Math.min(g.monthly, rem); ready = addMonths(cur, Math.max(0, Math.ceil(rem / g.monthly) - 1)); }
+    else { mode = 'auto'; const avail = Math.max(0, L.left - used); monthly = Math.min(avail, rem); ready = avail > 0 ? addMonths(cur, Math.max(0, Math.ceil(rem / avail) - 1)) : null; }
+    const room = L.left - used; if (mode !== 'auto') used += monthly;
+    const status = rem <= 0 ? 'ready' : !L.inc ? 'noinc' : mode === 'auto' ? (ready ? 'ok' : 'short') : monthly <= room + .5 ? (monthly > room * .6 ? 'tight' : 'ok') : 'short';
+    rows.push({g, saved, rem, monthly, ready, mode, status, room: Math.max(0, room)});
+  }
+  return {L, rows, used};
+}
+const readyIn = (rem, perMonth) => perMonth > 0 ? monthLabel(addMonths(thisMonth(), Math.max(0, Math.ceil(rem / perMonth) - 1))) : null;
+VIEWS.goals = () => {
+  const {L, rows, used} = planGoals(), done = live(data.goals).filter(g => g.done), extra = unneededMonthly();
+  const ST = {ok: ['On track', 'var(--good)'], tight: ['Tight', 'var(--warn)'], short: ['Not enough room', 'var(--bad)'], ready: ['Saved up', 'var(--good)'], noinc: ['Add income', 'var(--ink3)']};
+  const goalCard = r => { const {g} = r, p = g.cost ? Math.min(100, r.saved / g.cost * 100) : 0, [sl, sc] = ST[r.status];
+    const faster = r.rem > 0 && extra > 1 && r.status !== 'noinc' && r.ready !== thisMonth() ? readyIn(r.rem, r.monthly + extra) : null;
+    const advice = r.status === 'ready' ? `You have the full ${money0(g.cost)} set aside. Tap <b>Bought it</b> when you buy it.`
+      : r.status === 'noinc' ? 'Add your take-home pay on the Income tab so the app can tell whether this fits.'
+      : r.status === 'short' ? `Setting aside ${money0(r.monthly)} a month would take more than the ${money0(r.room)} you usually have left${rows.length > 1 ? ' after your other plans' : ''}. ${r.room > 0 ? `At ${money0(r.room)} a month it would be ready in <b>${readyIn(r.rem, r.room)}</b>.` : 'Cutting spending first would make room.'}`
+      : r.mode === 'auto' ? (!r.ready ? `There's no money free each month for this yet${rows.length > 1 ? ' after your other plans' : ''}. Give it a date or a monthly amount, or cut some spending first.` : r.ready === thisMonth() ? `What you usually have free each month (${money0(r.room)}) already covers it, so you could buy it now and still keep your other plans on track.` : `Putting everything you usually have free (${money0(r.room)} a month) towards it, you could buy it in <b>${monthLabel(r.ready)}</b>. Add a date or a monthly amount to plan it properly.`)
+      : `Set aside <b>${money0(r.monthly)} a month</b> to buy it in <b>${monthLabel(r.ready)}</b>. That's ${L.left > 0 ? (r.monthly / L.left * 100).toFixed(0) + '% of what you usually have left over' : 'more than you usually have left over'}.`;
+    return `<div class="card"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div style="flex:1;min-width:0"><h2 style="margin:0 0 2px">${esc(g.name)}</h2>
+      <div class="small faint">${money0(g.cost)}${g.person ? ' · ' + esc(g.person) : ''}${g.by ? ' · buy by ' + monthLabel(g.by) : g.monthly ? ` · ${money0(g.monthly)} a month` : ''}${g.note ? ' · ' + esc(g.note) : ''}</div></div>
+      <span class="chip" style="background:${sc};color:#fff;flex:none">${sl}</span></div>
+      <div class="row small" style="margin-top:12px"><span>${money0(r.saved)} saved</span><span class="spacer"></span><span class="muted">${money0(r.rem)} to go</span></div>
+      <div class="bar" style="margin-top:4px"><span style="width:${p}%;background:var(--brand)"></span></div>
+      <div class="small muted" style="margin-top:10px">${advice}</div>
+      ${faster && faster !== (r.ready && monthLabel(r.ready)) ? `<div class="small" style="margin-top:6px">Faster: cut the <a href="#review" data-act="go" data-view="review">unnecessary purchases found</a> (about ${money0(extra)} a month) and it's ready in <b>${faster}</b>.</div>` : ''}
+      <div class="row" style="margin-top:12px;gap:8px"><button class="btn sm primary" data-act="goalAdd" data-id="${g.id}">+ Add savings</button>${r.rem <= 0 ? `<button class="btn sm" data-act="goalDone" data-id="${g.id}">Bought it</button>` : ''}<span class="spacer"></span>
+        <button class="iconbtn" title="Edit" data-act="goalEdit" data-id="${g.id}">${icon('edit')}</button><button class="iconbtn" title="Delete" data-act="goalDel" data-id="${g.id}">${icon('trash')}</button></div></div>`; };
+  return `<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Plan a purchase</h1><span class="spacer"></span><button class="btn primary" data-act="goalNew">+ New plan</button></div>
+  <div class="grid g3">
+    <div class="card stat"><div class="lbl">Usually left over each month</div><div class="val ${L.left >= 0 ? 'pos' : 'neg'}">${money0(L.left)}</div><div class="sub">${L.inc ? `Average of ${L.ms.map(monthLabel).join(', ')}` : 'Add income on the Income tab'}</div></div>
+    <div class="card stat"><div class="lbl">Set aside for plans</div><div class="val">${money0(used)}<span style="font-size:14px;font-weight:500" class="muted"> /month</span></div><div class="sub">${rows.length} plan${rows.length === 1 ? '' : 's'} in progress</div></div>
+    <div class="card stat"><div class="lbl">Still free each month</div><div class="val ${L.left - used >= 0 ? 'pos' : 'neg'}">${L.inc ? money0(L.left - used) : '–'}</div><div class="sub">${!L.inc ? 'Needs your income' : L.left - used < 0 ? 'Your plans need more than you have left over' : 'For savings, emergencies or another plan'}</div></div>
+  </div>
+  ${rows.length ? `<div class="grid g2" style="margin-top:16px">${rows.map(goalCard).join('')}</div>` : `<div class="card empty" style="margin-top:16px">Saving up for something? A car, a holiday, a new laptop?<br>Add it here and the app works out how much to set aside each month and when you can buy it.<div style="margin-top:14px"><button class="btn primary" data-act="goalNew">+ Plan a purchase</button></div></div>`}
+  ${done.length ? `<details style="margin-top:16px"><summary>${done.length} bought</summary><table style="margin-top:8px">${done.map(g => `<tr><td>${esc(g.name)}</td><td class="small faint">${g.doneAt || ''}</td><td class="num">${money0(g.cost)}</td><td class="num"><button class="iconbtn" style="display:inline-block" data-act="goalDel" data-id="${g.id}" title="Delete">${icon('trash')}</button></td></tr>`).join('')}</table></details>` : ''}`;
+};
+function goalModal(g) {
+  const isNew = !g; g = g || {name: '', cost: '', saved: '', by: '', monthly: '', person: 'Joint', note: ''};
+  $('#modal').innerHTML = `<div class="card"><h2>${isNew ? 'Plan a purchase' : 'Edit plan'}</h2>
+    <div class="grid" style="gap:10px">
+      <label class="f">What do you want to buy?<input type="text" id="gN" value="${esc(g.name)}" placeholder="e.g. New laptop, family holiday"></label>
+      <div class="row"><label class="f" style="flex:1">Price<input type="number" step="0.01" min="0" id="gC" value="${g.cost}" placeholder="0.00" inputmode="decimal"></label><label class="f" style="flex:1">Already saved${isNew ? '' : ' (start)'}<input type="number" step="0.01" min="0" id="gS" value="${g.saved || ''}" placeholder="0.00" inputmode="decimal"></label></div>
+      <div class="row"><label class="f" style="flex:1">Buy by (optional)<input type="month" id="gB" value="${g.by || ''}" min="${thisMonth()}"></label><label class="f" style="flex:1">…or set aside a month<input type="number" step="1" min="0" id="gM" value="${g.monthly || ''}" placeholder="0" inputmode="decimal"></label></div>
+      <div class="row"><label class="f" style="flex:1">For<select id="gP">${personOptions(g.person || 'Joint')}</select></label><label class="f" style="flex:2">Note (optional)<input type="text" id="gT" value="${esc(g.note || '')}" placeholder="link, model, size…"></label></div>
+      <div id="gPrev" class="small" style="background:var(--chip);border-radius:10px;padding:10px 12px"></div>
+    </div>
+    <div class="row" style="margin-top:16px"><span class="spacer"></span><button class="btn" data-act="closeModal">Cancel</button><button class="btn primary" data-act="goalSave" data-id="${isNew ? '' : g.id}">Save plan</button></div></div>`;
+  $('#modal').classList.add('show');
+  const prev = () => { const cost = parseFloat($('#gC').value) || 0, saved = parseFloat($('#gS').value) || 0, by = $('#gB').value, mo = parseFloat($('#gM').value) || 0;
+    const others = planGoals().rows.filter(r => !g.id || r.g.id !== g.id), L = leftoverInfo(), room = L.left - sum(others.filter(r => r.mode !== 'auto'), r => r.monthly), rem = Math.max(0, cost - saved);
+    let s;
+    if (!cost) s = 'Enter a price to see when you can afford it.';
+    else if (!rem) s = 'You already have enough saved for this.';
+    else if (!L.inc) s = 'Add your income on the Income tab to see whether this fits.';
+    else if (by) { const n = Math.max(1, monthsBetween(thisMonth(), by) + 1), need = rem / n;
+      s = `You'd set aside <b>${money0(need)} a month</b> for ${n} month${n === 1 ? '' : 's'}. ` + (need <= room ? `That fits: you usually have ${money0(room)} a month free.` : `That's more than the ${money0(Math.max(0, room))} a month you usually have free. ${room > 0 ? `At ${money0(room)} a month it's ready in ${readyIn(rem, room)}.` : ''}`); }
+    else if (mo) s = `At ${money0(mo)} a month it's ready in <b>${readyIn(rem, mo)}</b>.` + (mo > room ? ` That's more than the ${money0(Math.max(0, room))} a month you usually have free.` : '');
+    else s = room > 0 ? `Using everything you usually have free (${money0(room)} a month), it's ready in <b>${readyIn(rem, room)}</b>. Paying for it today would use ${(rem / L.left).toFixed(1)} months of what you usually have left over.` : `You don't usually have money left over at the moment. Try the <b>Find unnecessary purchases</b> button on Insights to make room.`;
+    $('#gPrev').innerHTML = s; };
+  $$('#gC,#gS,#gB,#gM').forEach(i => i.addEventListener('input', prev)); prev();
+  setTimeout(() => $('#gN')?.focus(), 50);
+}
+function depositModal(g) {
+  $('#modal').innerHTML = `<div class="card"><h2>Add savings for ${esc(g.name)}</h2><div class="small muted" style="margin-bottom:10px">${money0(goalSaved(g))} of ${money0(g.cost)} saved so far. Use a negative amount if you took money back out.</div>
+    <div class="row"><label class="f" style="flex:1">Amount<input type="number" step="0.01" id="dA" placeholder="0.00" inputmode="decimal"></label><label class="f" style="flex:1">Date<input type="date" id="dD" value="${todayISO()}"></label></div>
+    <div class="row" style="margin-top:16px"><span class="spacer"></span><button class="btn" data-act="closeModal">Cancel</button><button class="btn primary" data-act="depSave" data-id="${g.id}">Add</button></div></div>`;
+  $('#modal').classList.add('show'); setTimeout(() => $('#dA')?.focus(), 50);
 }
 
 /* ---- import ---- */
@@ -629,7 +795,7 @@ VIEWS.sync = () => {
   </div>
   <div class="card"><h2>Privacy</h2><div class="help">Your data never goes to any server run by this app. It lives in this browser's storage and in the one JSON file you pick. Google Drive only stores that file. No accounts, trackers, or analytics, and the page blocks outside connections.</div>
     <h2 style="margin-top:18px">Backup</h2><div class="row"><button class="btn" data-act="exportJson">Download backup</button><button class="btn" data-act="openShared">Restore / merge from file</button></div>
-    <h2 style="margin-top:18px">This device</h2><div class="small muted">${live(data.txns).length} transactions · ${live(data.incomes).length} income sources · ${live(data.statements).length} statements</div>
+    <h2 style="margin-top:18px">This device</h2><div class="small muted">${live(data.txns).length} transactions · ${live(data.incomes).length} income sources · ${live(data.statements).length} statements · ${live(data.goals).length} plans</div>
     <div class="row" style="margin-top:10px">${data.txns.some(t => t.source === 'demo' && !t.deleted) ? `<button class="btn" data-act="clearDemo">Remove sample data</button>` : ''}<button class="btn danger" data-act="wipe">Erase data on this device</button></div></div>
   </div>`;
 };
@@ -1010,6 +1176,7 @@ function loadDemo() {
     if (k === 1) data.txns.push({id: 'demo' + uid(), date: iso(y, mo, 14), rawDesc: 'PURCHASE INTEREST CHARGE', amount: 38.12, merchant: 'Purchase Interest Charge', location: '', category: 'Fees & Interest', person: 'Joint', source: 'demo', updatedAt: t0});
   }
   if (!live(data.incomes).length) { data.incomes.push({id: 'demo-i1', person: data.settings.people[0], name: 'Paycheck (sample)', amount: 2100, freq: 'biweekly', source: 'demo', updatedAt: t0}, {id: 'demo-i2', person: data.settings.people[1], name: 'Paycheck (sample)', amount: 1650, freq: 'semimonthly', source: 'demo', updatedAt: t0}); }
+  if (!live(data.goals).length) { data.goals.push({id: 'demo-g1', name: 'New laptop (sample)', cost: 1400, saved: 300, by: addMonths(end, 4), monthly: 0, person: 'Joint', note: '', createdAt: t0, source: 'demo', updatedAt: t0}, {id: 'demo-g2', name: 'Summer holiday (sample)', cost: 9000, saved: 0, by: '', monthly: 0, person: 'Joint', note: '', createdAt: t0 + 1, source: 'demo', updatedAt: t0}); data.deposits.push({id: 'demo-d1', goal: 'demo-g1', amount: 150, date: todayISO(), source: 'demo', updatedAt: t0}); }
   save(); ui.month = null; render(); toast('Sample data loaded. Remove it any time on the Sync tab.');
 }
 
@@ -1058,8 +1225,23 @@ const ACT = {
     ACT.exportJson(null, null, 'family-budget.json');
   },
   exportJson: (el, e, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], {type: 'application/json'})); a.download = name || `family-budget-backup-${todayISO()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); },
+  mark: el => { const k = el.dataset.k, v = el.dataset.v, m = data.marks.find(x => x.id === k); if (m) Object.assign(m, {v, deleted: !v, updatedAt: now()}); else if (v) data.marks.push({id: k, v, updatedAt: now()}); save(); render(); if (v) toast(v === 'needed' ? 'Hidden. Find it under "marked as needed".' : 'Marked as not needed'); },
+  goalNew: () => goalModal(null),
+  goalEdit: el => goalModal(data.goals.find(g => g.id === el.dataset.id)),
+  goalSave: el => { const name = $('#gN').value.trim(), cost = parseFloat($('#gC').value);
+    if (!name || !(cost > 0)) return toast('Please enter what it is and its price');
+    const f = {name, cost, saved: parseFloat($('#gS').value) || 0, by: $('#gB').value || '', monthly: parseFloat($('#gM').value) || 0, person: $('#gP').value, note: $('#gT').value.trim(), updatedAt: now()};
+    if (el.dataset.id) Object.assign(data.goals.find(g => g.id === el.dataset.id), f); else data.goals.push({id: 'g' + uid(), createdAt: now(), ...f});
+    save(); closeModal(); if (ui.view !== 'goals') go('goals'); else render(); toast('Plan saved'); },
+  goalDel: el => { const g = data.goals.find(x => x.id === el.dataset.id); if (!confirm(`Delete the plan for ${g.name}?`)) return; const t0 = now(); g.deleted = true; g.updatedAt = t0;
+    data.deposits.filter(d => d.goal === g.id && !d.deleted).forEach(d => { d.deleted = true; d.updatedAt = t0; }); save(); render(); },
+  goalAdd: el => depositModal(data.goals.find(g => g.id === el.dataset.id)),
+  depSave: el => { const amount = parseFloat($('#dA').value); if (!isFinite(amount) || !amount) return toast('Enter an amount');
+    data.deposits.push({id: 'd' + uid(), goal: el.dataset.id, amount, date: $('#dD').value || todayISO(), updatedAt: now()}); save(); closeModal(); render();
+    const g = data.goals.find(x => x.id === el.dataset.id); toast(goalSaved(g) >= g.cost ? `You've saved enough for ${g.name}!` : `${money0(goalSaved(g))} of ${money0(g.cost)} saved`); },
+  goalDone: el => { const g = data.goals.find(x => x.id === el.dataset.id); Object.assign(g, {done: true, doneAt: todayISO(), updatedAt: now()}); save(); render(); toast(`Enjoy your ${g.name}!`); },
   demo: loadDemo,
-  clearDemo: () => { const t0 = now(); data.txns.concat(data.incomes).filter(x => x.source === 'demo' && !x.deleted).forEach(x => { x.deleted = true; x.updatedAt = t0; }); save(); render(); toast('Sample data removed'); },
+  clearDemo: () => { const t0 = now(); data.txns.concat(data.incomes, data.goals, data.deposits).filter(x => x.source === 'demo' && !x.deleted).forEach(x => { x.deleted = true; x.updatedAt = t0; }); save(); render(); toast('Sample data removed'); },
   wipe: async () => { if (!confirm('Erase all budget data stored in this browser? The shared Drive file is not touched.')) return; localStorage.removeItem(STORE_KEY); await idb.set('handle', undefined); location.reload(); },
 };
 const CHG = {

@@ -27,3 +27,13 @@ If you import the same statement twice, the duplicate transactions are skipped.
 
 ## Categories
 When you change a transaction's category, the app remembers it for that store. It updates past purchases from that store and uses the same category for future imports.
+
+## Plan a purchase
+On the **Plans** tab, add something you're saving for with its price and either a month to buy it by or an amount to set aside each month.
+The app compares this with what you usually have left over (income minus spending, averaged over the last 3 full months) and tells you
+whether it fits, how much to set aside, and when you can buy it. Tap **Add savings** whenever you put money towards it, and **Bought it** when it's done.
+
+## Find unnecessary purchases
+The **Find unnecessary purchases** button (on Insights and Spending) lists purchases worth a second look: possible double charges, fees and
+interest, buys much bigger than usual at a store, delivery orders, subscriptions and small frequent habits. Groceries, bills, gas and health are
+never flagged. Tap **Needed it** to hide one or **Not needed** to keep it on the list. Plans show how much sooner you could buy if you cut them.
