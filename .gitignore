@@ -2,3 +2,5 @@
 family-budget*.json
 *.pdf
 *.csv
+node_modules/
+dist/

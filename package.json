@@ -1,0 +1,61 @@
+{
+  "name": "family-budget",
+  "productName": "Family Budget",
+  "version": "1.1.0",
+  "description": "Private household budget: income, spending, Chase statement import, plans and savings insights.",
+  "author": "TheCrowBro",
+  "homepage": "https://crowmade.app/budget/",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "app.crowmade.budget",
+    "productName": "Family Budget",
+    "copyright": "TheCrowBro",
+    "directories": { "buildResources": "desktop/build", "output": "dist" },
+    "files": ["index.html", "manifest.json", "icon.svg", "desktop/main.js", "desktop/updater.js", "package.json"],
+    "asar": true,
+    "win": {
+      "icon": "desktop/build/icon.png",
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "artifactName": "Family-Budget-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Family Budget",
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "icon": "desktop/build/icon.png",
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "category": "public.app-category.finance",
+      "artifactName": "Family-Budget-${version}.${ext}",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "desktop/build/entitlements.mac.plist",
+      "entitlementsInherit": "desktop/build/entitlements.mac.plist",
+      "notarize": false
+    },
+    "linux": {
+      "icon": "desktop/build/icon.png",
+      "target": [{ "target": "AppImage", "arch": ["x64"] }],
+      "category": "Office",
+      "artifactName": "Family-Budget-${version}.${ext}"
+    },
+    "publish": [{ "provider": "github", "owner": "TheCrowBro", "repo": "BudgetApp", "releaseType": "release" }]
+  }
+}
