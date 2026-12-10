@@ -1,0 +1,29 @@
+# Family Budget
+
+A private budget app that runs in your browser on Windows and Android. It has no server and no account, and it makes no outside connections.
+Your data is stored in the browser on each device and in one shared file, `family-budget.json`, in Google Drive.
+
+## Files
+- `index.html`: the whole app, including the built-in Chase PDF reader
+- `manifest.json`, `icon.svg`, `sw.js`: let it install as an app and work offline (only when it's served over https)
+
+## Use it on this PC now
+Double-click `index.html` and open it in **Chrome or Edge**.
+
+## Share with your spouse (Google Drive)
+1. Install **Google Drive for desktop** so Drive shows up as a drive letter (for example `G:\My Drive`).
+2. In the app, go to **Sync → Create shared file** and save `family-budget.json` in a Drive folder.
+3. Share that Drive folder with your spouse.
+4. On each other device, go to **Sync → Link existing file** and pick the same file.
+   - Desktop Chrome/Edge: the app saves to the file automatically and picks up the other person's changes when you return to the window.
+   - Android: tap **Open shared file** (choose it from Drive), make your changes, then tap **Save shared file** and choose Drive.
+     Both people's edits are merged, so nothing gets overwritten.
+
+## Importing Chase statements
+- **PDF**: the monthly statement from chase.com → Statements.
+- **CSV** (most reliable): chase.com → Activity → Download → CSV.
+- **Paste**: open the PDF, press Ctrl+A, copy, and paste into the Import screen.
+If you import the same statement twice, the duplicate transactions are skipped.
+
+## Categories
+When you change a transaction's category, the app remembers it for that store. It updates past purchases from that store and uses the same category for future imports.
