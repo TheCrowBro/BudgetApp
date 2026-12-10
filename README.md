@@ -5,10 +5,20 @@ Your data is stored in the browser on each device and in one shared file, `famil
 
 ## Files
 - `index.html`: the whole app, including the built-in Chase PDF reader
-- `manifest.json`, `icon.svg`, `sw.js`: let it install as an app and work offline (only when it's served over https)
+- `manifest.json`, `icon*`, `sw.js`: let it install as an app and work offline (only when it's served over https)
+- `desktop/`, `package.json`: the Windows and Mac app (Electron). `npm install` then `npm start` runs it.
+  The installers are built by GitHub Actions (`.github/workflows/desktop.yml`): bump `version` in `package.json` and push a tag such as `v1.2.0`.
 
-## Use it on this PC now
-Double-click `index.html` and open it in **Chrome or Edge**.
+## Get it
+- **Phone or any browser:** https://thecrowbro.github.io/BudgetApp/ (in Chrome: ⋮ → Add to Home screen → Install).
+- **Windows:** download `Family-Budget-Setup.exe` from the [latest release](https://github.com/TheCrowBro/BudgetApp/releases/latest) and run it.
+  Windows may say "Windows protected your PC" because the installer isn't code-signed: click **More info → Run anyway**. It updates itself.
+- **Mac:** download `Family-Budget.dmg` from the [latest release](https://github.com/TheCrowBro/BudgetApp/releases/latest) and drag the app to Applications.
+  The first time, macOS blocks it because it isn't signed by Apple: open **System Settings → Privacy & Security** and click **Open Anyway**.
+  To update on a Mac, download the new version the same way.
+
+The desktop app keeps its own data, separate from the browser's. To see the same budget everywhere, link every copy to the
+same `family-budget.json` file in Google Drive (below).
 
 ## Share with your spouse (Google Drive)
 1. Install **Google Drive for desktop** so Drive shows up as a drive letter (for example `G:\My Drive`).

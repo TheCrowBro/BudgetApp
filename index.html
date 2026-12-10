@@ -10,6 +10,7 @@
 <link rel="icon" href="icon.svg">
 <style>
 :root{
+  color-scheme:light dark; --on:#fff;
   --bg:#f4f6f8; --card:#fff; --ink:#0f172a; --ink2:#475569; --ink3:#94a3b8; --line:#e2e8f0;
   --brand:#0f766e; --brand2:#ccfbf1; --good:#15803d; --bad:#dc2626; --warn:#b45309; --chip:#f1f5f9;
   --radius:14px; --shadow:0 1px 2px rgba(15,23,42,.06),0 2px 8px rgba(15,23,42,.05);
@@ -17,7 +18,7 @@
 @media (prefers-color-scheme:dark){:root{
   --bg:#0b1220; --card:#121a2b; --ink:#e5e9f0; --ink2:#a5b0c2; --ink3:#64748b; --line:#1f2a40;
   --brand:#2dd4bf; --brand2:#0f3b38; --good:#4ade80; --bad:#f87171; --warn:#fbbf24; --chip:#1a2438;
-  --shadow:none;
+  --shadow:none; --on:#04201d;
 }}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -43,6 +44,7 @@ h1{font-size:22px;margin:4px 0 16px} h2{font-size:16px;margin:0 0 12px} h3{font-
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);min-width:0}
 .stat .lbl{font-size:13px;color:var(--ink2)} .stat .val{font-size:26px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
 .stat .sub{font-size:12px;color:var(--ink3);margin-top:2px}
+a{color:var(--brand)}
 .pos{color:var(--good)} .neg{color:var(--bad)} .muted{color:var(--ink2)} .faint{color:var(--ink3)} .small{font-size:12.5px}
 .num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:500}
@@ -62,6 +64,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--in
 .catname{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sw{width:10px;height:10px;border-radius:3px;flex:none}
 table{width:100%;border-collapse:collapse}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 th{font-size:12px;font-weight:600;color:var(--ink2);text-align:left;padding:8px;border-bottom:1px solid var(--line)}
 td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .tx-day{display:flex;justify-content:space-between;padding:14px 4px 6px;font-size:13px;font-weight:600;color:var(--ink2);border-bottom:1px solid var(--line)}
@@ -84,7 +87,7 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .ins ul{margin:8px 0 0;padding-left:18px} .ins li{margin:2px 0}
 .store{cursor:pointer}
 .store:hover{background:var(--chip)}
-.fab{position:fixed;right:22px;bottom:22px;width:56px;height:56px;border-radius:50%;border:0;background:var(--brand);color:#fff;font-size:30px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.2);z-index:30}
+.fab{position:fixed;right:22px;bottom:22px;width:56px;height:56px;border-radius:50%;border:0;background:var(--brand);color:var(--on);font-size:30px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.2);z-index:30}
 #modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 #modal.show{display:flex}
 #modal .card{width:100%;max-width:460px;max-height:90vh;overflow:auto}
@@ -107,7 +110,8 @@ details summary{cursor:pointer;color:var(--brand);font-weight:500}
   #bnav .navbtn svg{width:21px;height:21px}
   .fab{bottom:calc(78px + env(safe-area-inset-bottom));right:16px}
   .stat .val{font-size:21px}
-  .catrow{grid-template-columns:110px 1fr 76px;font-size:13px} .catrow .pct{display:none}
+  .catrow{grid-template-columns:minmax(0,1.4fr) minmax(40px,1fr) 70px;font-size:13px} .catrow .pct{display:none} .catname{white-space:normal;line-height:1.2}
+  main{padding-bottom:160px} #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
   .card{padding:14px}
   .hide-m{display:none}
   svg.trend text{font-size:19px}
@@ -123,8 +127,8 @@ details summary{cursor:pointer;color:var(--brand);font-weight:500}
 </header>
 <main id="app"></main>
 <nav id="bnav"></nav>
-<button class="fab" data-act="addTx" title="Add a purchase">+</button>
-<div id="modal"></div>
+<button class="fab" data-act="addTx" title="Add a purchase" aria-label="Add a purchase">+</button>
+<div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast"></div>
 <input type="file" id="fileIn" accept=".pdf,.csv,.txt,application/pdf,text/csv" hidden>
 <input type="file" id="jsonIn" accept=".json,application/json" hidden>
@@ -176,7 +180,7 @@ const CATS = [
   ['Fees & Interest', '#dc2626', 2, ['INTEREST CHARGE','PURCHASE INTEREST','LATE FEE','ANNUAL MEMBERSHIP FEE','ANNUAL FEE','FOREIGN TRANSACTION FEE','FOREIGN TRANS','CASH ADVANCE FEE','BALANCE TRANSFER FEE','RETURNED PAYMENT','OVERLIMIT']],
   ['Subscriptions', '#7c3aed', 2, ['NETFLIX','SPOTIFY','HULU','DISNEY PLUS','DISNEYPLUS','DISNEY+','HBO','MAX.COM','YOUTUBE','APPLE.COM','GOOGLE *','GOOGLE STORAGE','GOOGLE ONE','PRIME VIDEO','AMAZON PRIME','PRIME MEMBERSHIP','AMZN PRIME','AUDIBLE','KINDLE UNLTD','PARAMOUNT','PEACOCK','SIRIUSXM','SIRIUS','PATREON','OPENAI','CHATGPT','ADOBE','MICROSOFT','XBOX','PLAYSTATION','NINTENDO','ICLOUD','DROPBOX','NYTIMES','PELOTON','SLING','FUBO','CRUNCHYROLL','MEMBERSHIP','SUBSCRIPTION','RECURRING']],
   ['Coffee', '#92400e', 2, ['STARBUCKS','DUNKIN','DUTCH BROS','PEET','COFFEE','ESPRESSO','TIM HORTONS','CARIBOU','SCOOTERS']],
-  ['Dining & Takeout', '#ea580c', 2, ['DOORDASH','DD *','UBER EATS','UBEREATS','GRUBHUB','POSTMATES','MCDONALD','CHICK-FIL-A','CHICKFILA','TACO BELL','WENDY','BURGER','PIZZA','DOMINO','CHIPOTLE','SUBWAY','PANERA','GRILL','RESTAURANT','DINER','SONIC DRIVE','WINGSTOP','OLIVE GARDEN','APPLEBEE','CHILI','KFC','POPEYES','ARBY','PANDA EXPRESS','JIMMY JOHN','JERSEY MIKE','FIVE GUYS','CRACKER BARREL','IHOP','DENNY','WAFFLE HOUSE','BUFFALO WILD','OUTBACK','TEXAS ROADHOUSE','RED ROBIN','CULVER','WHATABURGER','IN-N-OUT','ZAXBY','RAISING CANE','QDOBA','STEAK','SUSHI','TACO','BBQ','KITCHEN','TAVERN','EATERY','BISTRO','TST*','TST *','DAIRY QUEEN','BASKIN','SMOOTHIE','CRUMBL','BAKERY','DONUT','CAFE','DELI','NOODLE','PHO ','RAMEN','WINGS','CANTINA','JACK IN THE BOX','CARL','HARDEE','BOJANGLES','LITTLE CAESARS','PAPA JOHN','STEAK N SHAKE','PORTILLO','SHAKE SHACK','SWEETGREEN','CAVA','MOD PIZZA','BLAZE PIZZA','DAVE\'S HOT']],
+  ['Dining & Takeout', '#ea580c', 2, ['DOORDASH','DD *','UBER EATS','UBEREATS','GRUBHUB','POSTMATES','MCDONALD','CHICK-FIL-A','CHICKFILA','TACO BELL','WENDY','BURGER','PIZZA','DOMINO','CHIPOTLE','SUBWAY','PANERA','GRILL','RESTAURANT','DINER','SONIC DRIVE','WINGSTOP','OLIVE GARDEN','APPLEBEE','CHILI','KFC','POPEYES','ARBY','PANDA EXPRESS','JIMMY JOHN','JERSEY MIKE','FIVE GUYS','CRACKER BARREL','IHOP','DENNY','WAFFLE HOUSE','BUFFALO WILD','OUTBACK','TEXAS ROADHOUSE','RED ROBIN','CULVER','WHATABURGER','IN-N-OUT','ZAXBY','RAISING CANE','QDOBA','STEAK','SUSHI','TACO','BBQ','KITCHEN','TAVERN','EATERY','BISTRO','TST*','TST *','DAIRY QUEEN','BASKIN','SMOOTHIE','CRUMBL','BAKERY','DONUT','CAFE','DELI','NOODLE','PHO ','RAMEN','WINGS','CANTINA','JACK IN THE BOX','CARLS JR','CARL\'S JR','HARDEE','BOJANGLES','LITTLE CAESARS','PAPA JOHN','STEAK N SHAKE','PORTILLO','SHAKE SHACK','SWEETGREEN','CAVA','MOD PIZZA','BLAZE PIZZA','DAVE\'S HOT']],
   ['Groceries', '#16a34a', 1, ['KROGER','ALDI','PUBLIX','SAFEWAY','WHOLE FOODS','WHOLEFDS','WHOLE FDS','TRADER JOE','COSTCO','H-E-B','HEB ','MEIJER','WEGMANS','FOOD LION','GIANT EAGLE','GIANT FOOD','SPROUTS','GROCERY','GROCERIES','SUPERMARKET','HY-VEE','WINCO','HARRIS TEETER','STOP & SHOP','SHOPRITE','INGLES','PIGGLY','FRESH MARKET','LIDL','SAVE A LOT','FOOD 4 LESS','RALPHS','ALBERTSONS','VONS','JEWEL','SAM\'S CLUB','SAMSCLUB','SAMS CLUB','BJS WHOLESALE','BJ\'S WHOLESALE','INSTACART','FOOD CITY','WINN-DIXIE','WINN DIXIE','SMITHS','FRED MEYER','KING SOOPERS','MARKET BASKET','HANNAFORD','FOOD MART','SUPERCENTER']],
   ['Utilities & Phone', '#0284c7', 1, ['VERIZON','AT&T','ATT*','T-MOBILE','TMOBILE','COMCAST','XFINITY','SPECTRUM','COX COMM','ELECTRIC','ENERGY','POWER','WATER','SEWER','DUKE','DOMINION','INTERNET','MINT MOBILE','CRICKET','BOOST MOBILE','GOOGLE FI','WASTE','UTILIT','GAS CO','NATURAL GAS','PROPANE']],
   ['Gas & Auto', '#0891b2', 1, ['SHELL','EXXON','MOBIL ','EXXONMOBIL','CHEVRON','BP#','BP ','MARATHON','SPEEDWAY','WAWA','SUNOCO','CIRCLE K','QUIKTRIP','QT ','RACETRAC','RACEWAY','VALERO','CITGO','SHEETZ','CASEY','PILOT','LOVE\'S','KWIK','MURPHY','FUEL','GAS','AUTOZONE','ADVANCE AUTO','O\'REILLY','OREILLY','JIFFY LUBE','VALVOLINE','CAR WASH','DISCOUNT TIRE','TIRE','PARKING','TOLL','E-ZPASS','EZPASS','SUNPASS','DMV','GEICO','PROGRESSIVE','STATE FARM','ALLSTATE','7-ELEVEN','HOLIDAY STATION','KUM & GO','THORNTONS','GULF']],
@@ -189,7 +193,10 @@ const CATS = [
   ['Personal & Services', '#0d9488', 2, ['SALON','BARBER','SPA ','NAIL','HAIR','DRY CLEAN','CLEANERS','LAUNDRY','VENMO','PAYPAL','CASH APP','ZELLE','POST OFFICE','USPS','UPS STORE','FEDEX','DONATION','CHURCH','CHARITY','GOFUNDME','TAX','LEGAL','ATTORNEY','INSURANCE']],
   ['Other', '#94a3b8', 2, []],
 ];
-const CAT = Object.fromEntries(CATS.map(([n, c, k, kw]) => [n, {name: n, color: c, kind: k, re: kw.map(w => new RegExp('(?:^|[^A-Z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))}]));
+// Short keywords that are also parts of other words (GASTONIA, CARLSBAD, BOWLING GREEN…) must match as whole words
+const WHOLE = new Set(['GAS','BOWL','WATER','POWER','TOLL','GULF','HOA','ROSS','GAP','TAX','MALL','SHOP','STORE','HAIR','NAIL','PILOT','KWIK','CASEY','DUKE','CHILI','TACO','STEAK','WINGS','DELI','CAFE','ZOO','GOLF','SKATE','ACADEMY','HAMPTON','FRONTIER','ENTERPRISE RENT','AVIS','TIRE','FUEL','VISION','HEALTH','ORTHO','ANIMAL','TOYS','CARTER','KIDS','SCHOOL','MARATHON','SPEEDWAY','MURPHY','DOMINION','SPECTRUM','ENERGY','ELECTRIC','LAWN','PEST','DINER','GRILL','BURGER','PIZZA','SUSHI','BBQ','KITCHEN','TAVERN','DONUT','BAKERY','NOODLE','RAMEN','CANTINA','TRAVEL','RESORT','CRUISE','AIRPORT','THEATER','THEATRE','CINEMA','CONCERT','MUSEUM','ARCADE','SPIRITS','LIQUOR','OUTLET','BOUTIQUE','INSURANCE','LEGAL','CHURCH','CHARITY','LAUNDRY','CLEANERS','SALON','BARBER','STORAGE','FURNITURE','HARDWARE','DAYCARE','CHILDCARE','CHILDREN','TUITION','STEAM','REGAL','SONIC DRIVE','SUBWAY','DUTCH BROS','CARIBOU','SCOOTERS','ESPRESSO','COFFEE']);
+const kwRe = w => new RegExp('(?:^|[^A-Z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (WHOLE.has(w) ? 'S?(?=$|[^A-Z0-9])' : ''));
+const CAT = Object.fromEntries(CATS.map(([n, c, k, kw]) => [n, {name: n, color: c, kind: k, re: kw.map(kwRe)}]));
 const CAT_NAMES = CATS.map(c => c[0]);
 const catColor = n => (CAT[n] || CAT.Other).color;
 const CHASE_CAT = {'Food & Drink':'Dining & Takeout','Groceries':'Groceries','Gas':'Gas & Auto','Automotive':'Gas & Auto','Shopping':'Shopping','Travel':'Travel','Entertainment':'Entertainment','Bills & Utilities':'Utilities & Phone','Health & Wellness':'Health & Fitness','Personal':'Personal & Services','Home':'Home','Fees & Adjustments':'Fees & Interest','Gifts & Donations':'Personal & Services','Professional Services':'Personal & Services','Education':'Kids & Pets'};
@@ -197,11 +204,16 @@ const CHASE_CAT = {'Food & Drink':'Dining & Takeout','Groceries':'Groceries','Ga
 /* ================= merchant / location parsing ================= */
 const STATES = new Set('AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC PR'.split(' '));
 const ALIASES = [[/^(AMZN|AMAZON)(?!.*PRIME)/, 'Amazon'], [/AMAZON PRIME|AMZN PRIME|PRIME MEMBERSHIP/, 'Amazon Prime'], [/^(WM SUPERCENTER|WAL-?MART|WALMART)/, 'Walmart'], [/^MCDONALD/, "McDonald's"], [/^STARBUCKS/, 'Starbucks'], [/^TARGET/, 'Target'], [/^COSTCO/, 'Costco'], [/^CHICK-?FIL-?A/, 'Chick-fil-A'], [/^(UBER\s?\*?\s?EATS|UBEREATS)/, 'Uber Eats'], [/^UBER/, 'Uber'], [/^LYFT/, 'Lyft'], [/^DOORDASH/, 'DoorDash'], [/^NETFLIX/, 'Netflix'], [/^SPOTIFY/, 'Spotify'], [/^APPLE\.COM/, 'Apple'], [/^GOOGLE \*?YOUTUBE/, 'YouTube'], [/^KROGER/, 'Kroger'], [/^SHELL/, 'Shell'], [/^SAMS?'?S? ?CLUB/, "Sam's Club"], [/^HOME DEPOT|^THE HOME DEPOT/, 'Home Depot'], [/^LOWE'?S/, "Lowe's"], [/^DUNKIN/, "Dunkin'"], [/^WHOLE ?F(OO)?DS/, 'Whole Foods'], [/^CVS/, 'CVS'], [/^WALGREENS/, 'Walgreens'], [/^PAYMENT THANK|^AUTOMATIC PAYMENT|^AUTOPAY/, 'Payment – Thank You']];
+const CITY_FIRST = new Set('SAN SANTA LOS LAS NEW ST ST. SAINT FT FT. FORT EL LA PALM PALO NORTH SOUTH WEST EAST N S W E PORT MOUNT MT MT. GRAND CEDAR CORAL COLORADO OKLAHOMA KANSAS JERSEY SIOUX SALT BATON BOWLING BEVERLY CORPUS DES DEL DALY ELK GLEN HUNTINGTON LAKE LONG MENLO NIAGARA OVERLAND POMPANO SILVER SIMI THOUSAND TRAVERSE TWIN VIRGINIA WALNUT ANN BOCA CAPE CHULA COLLEGE COUNCIL DAYTONA EAU FAIR FLOWER IOWA JOHNSON RANCHO REDWOOD SHAKER STERLING WINTER'.split(' '));
+const CITY_PAIR = new Set(['SALT LAKE', 'BATON ROUGE', 'GRAND RAPIDS']);
 function parseDesc(raw) {
   const s = String(raw).toUpperCase().replace(/\s+/g, ' ').trim();
   const tok = s.split(' ');
   let city = '', state = '';
-  if (tok.length > 2 && STATES.has(tok[tok.length - 1])) { state = tok.pop(); city = tok.pop(); }
+  if (tok.length > 2 && STATES.has(tok[tok.length - 1])) { state = tok.pop(); city = tok.pop();
+    // Two- and three-word cities: SAN FRANCISCO, LOS ANGELES, SALT LAKE CITY, ST LOUIS, FORT WORTH…
+    while (tok.length > 1 && CITY_FIRST.has(tok[tok.length - 1]) && city.split(' ').length < 3) city = tok.pop() + ' ' + city;
+    if (tok.length > 1 && CITY_PAIR.has(tok[tok.length - 1] + ' ' + city.split(' ')[0])) city = tok.pop() + ' ' + city; }
   let rest = tok.join(' ');
   let store = '';
   const sm = rest.match(/(?:#\s?|\bSTORE\s?#?|\bSTR\s?|\bNO\.?\s?|\bT-?)(\d{2,})/) || rest.match(/\s(\d{3,6})(?:\s|$)/);
@@ -222,11 +234,17 @@ function parseDesc(raw) {
   return {merchant: m.slice(0, 60), location: loc};
 }
 const mKey = m => String(m).toUpperCase().replace(/[^A-Z0-9]/g, '');
+// The description without its city and state, so a city name (CARLSBAD, WATERTOWN…) can't pick the category
+function stripLoc(raw) {
+  const tok = String(raw).toUpperCase().replace(/\s+/g, ' ').trim().split(' ');
+  if (tok.length > 2 && STATES.has(tok[tok.length - 1])) { tok.pop(); let c = tok.pop(); while (tok.length > 1 && CITY_FIRST.has(tok[tok.length - 1]) && c.split(' ').length < 3) c = tok.pop() + ' ' + c; }
+  return tok.join(' ');
+}
 function categorize(raw, merchant, hint) {
   const rule = data.rules.find(r => !r.deleted && r.id === mKey(merchant));
   if (rule) return rule.category;
-  const s = ' ' + String(raw).toUpperCase();
-  for (const n of CAT_NAMES) if (CAT[n].re.some(re => re.test(s))) return n;
+  for (const s of [' ' + String(merchant || '').toUpperCase(), ' ' + stripLoc(raw)])
+    for (const n of CAT_NAMES) if (n !== 'Other' && CAT[n].re.some(re => re.test(s))) return n;
   if (hint && CHASE_CAT[hint]) return CHASE_CAT[hint];
   return 'Other';
 }
@@ -240,6 +258,7 @@ function load() { try { const d = JSON.parse(localStorage.getItem(STORE_KEY)); i
 let data = load();
 function save() { localStorage.setItem(STORE_KEY, JSON.stringify(data)); scheduleSync(); }
 const live = a => a.filter(x => !x.deleted);
+const getLive = (a, id) => a.find(x => x.id === id && !x.deleted);
 function mergeData(a, b) {
   const out = emptyData(); let changed = 0;
   out.settings = (b.settings?.updatedAt || 0) > (a.settings?.updatedAt || 0) ? (changed++, b.settings) : a.settings;
@@ -289,7 +308,7 @@ function navHTML() { return VIEWS_META.map(([v, l, i]) => `<button class="navbtn
 $('#nav').innerHTML = navHTML(); $('#bnav').innerHTML = navHTML();
 function go(v) { ui.view = v; history.replaceState(null, '', '#' + v); render(); window.scrollTo(0, 0); }
 function render() {
-  if (!ui.month || !dataMonths().includes(ui.month)) ui.month = defaultMonth();
+  if (!ui.month || !/^\d{4}-\d{2}$/.test(ui.month) || ui.month > thisMonth()) ui.month = defaultMonth();
   $$('.navbtn').forEach(b => b.classList.toggle('active', b.dataset.view === (ui.view === 'review' ? 'insights' : ui.view)));
   $('#app').innerHTML = (VIEWS[ui.view] || VIEWS.home)();
   if (ui.view === 'tx') renderTxList();
@@ -301,7 +320,7 @@ function defaultMonth() {
   const ms = live(data.txns).map(t => t.date.slice(0, 7)).sort();
   return ms.length ? ms[ms.length - 1] : thisMonth();
 }
-const monthSelect = (val, act, withAll) => `<select data-chg="${act}">${withAll ? `<option value="">All months</option>` : ''}${dataMonths().map(m => `<option value="${m}" ${m === val ? 'selected' : ''}>${monthLabel(m)}</option>`).join('')}</select>`;
+const monthSelect = (val, act, withAll) => `<select data-chg="${act}" aria-label="Month">${withAll ? `<option value="">All months</option>` : ''}${[...new Set([...dataMonths(), ...(val ? [val] : [])])].sort().reverse().map(m => `<option value="${m}" ${m === val ? 'selected' : ''}>${monthLabel(m)}</option>`).join('')}</select>`;
 const catOptions = sel => CAT_NAMES.map(c => `<option ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join('');
 const personOptions = sel => people().map(p => `<option ${p === sel ? 'selected' : ''}>${esc(p)}</option>`).join('');
 
@@ -397,16 +416,17 @@ VIEWS.tx = () => {
     <div class="row">
       <input type="search" id="txQ" placeholder="Search store, city, description, note…" value="${esc(f.q)}" data-inp="txQ" style="flex:2;min-width:200px">
       ${monthSelect(f.month, 'txMonth', true)}
-      <select data-chg="txCat"><option value="">All categories</option>${CAT_NAMES.map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
-      <select data-chg="txPerson"><option value="">Everyone</option>${people().map(p => `<option ${p === f.person ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
+      <select data-chg="txCat" aria-label="Category"><option value="">All categories</option>${CAT_NAMES.map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <select data-chg="txPerson" aria-label="Who"><option value="">Everyone</option>${people().map(p => `<option ${p === f.person ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
     </div>
+    ${f.stmt ? (s => `<div class="row small" style="margin-top:10px;background:var(--brand2);border-radius:10px;padding:6px 10px">Showing the statement ${esc(s ? (s.open ? s.open + ' → ' : '') + (s.close || monthLabel(s.month)) : '')}<span class="spacer"></span><button class="btn sm" data-act="clearStmt">Show everything</button></div>`)(data.statements.find(x => x.id === f.stmt)) : ''}
     <div id="txSum" class="small muted" style="margin-top:10px"></div>
     <div id="txList"></div>
   </div>`;
 };
 function filteredTx() {
   const f = ui.tx, q = f.q.trim().toUpperCase();
-  return live(data.txns).filter(t => (!f.month || t.date.startsWith(f.month)) && (!f.cat || t.category === f.cat) && (!f.person || (t.person || 'Joint') === f.person)
+  return live(data.txns).filter(t => (f.stmt ? t.stmt === f.stmt : (!f.month || t.date.startsWith(f.month))) && (!f.cat || t.category === f.cat) && (!f.person || (t.person || 'Joint') === f.person)
     && (!q || (t.merchant + ' ' + t.rawDesc + ' ' + (t.location || '') + ' ' + (t.note || '') + ' ' + t.amount.toFixed(2)).toUpperCase().includes(q)))
     .sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount);
 }
@@ -427,7 +447,7 @@ function renderTxList() {
 function txRow(t, compact) {
   return `<div class="tx"><div style="min-width:0"><div class="m">${esc(t.merchant)}${t.note ? ` <span class="chip">${esc(t.note)}</span>` : ''}</div>
     <div class="d">${esc(t.location || '')}${t.location ? ' · ' : ''}${esc(t.rawDesc)}${!compact && t.person && t.person !== 'Joint' ? ' · ' + esc(t.person) : ''}</div></div>
-    ${compact ? `<span class="chip hide-m">${esc(t.category)}</span>` : `<select class="catsel" data-chg="txSetCat" data-id="${t.id}">${catOptions(t.category)}</select>`}
+    ${compact ? `<span class="chip hide-m">${esc(t.category)}</span>` : `<select class="catsel" aria-label="Category" data-chg="txSetCat" data-id="${t.id}">${catOptions(t.category)}</select>`}
     <div class="row" style="gap:2px;flex-wrap:nowrap"><div class="amt ${t.amount < 0 ? 'credit' : ''}">${compact ? `<div class="small faint" style="font-weight:400">${t.date}</div>` : ''}${money(t.amount)}</div>
     ${compact ? '' : `<button class="iconbtn" title="Edit" data-act="editTx" data-id="${t.id}">${icon('edit')}</button><button class="iconbtn" title="Delete" data-act="delTx" data-id="${t.id}">${icon('trash')}</button>`}</div></div>`;
 }
@@ -459,7 +479,7 @@ function renderStores() {
           <h3>Locations</h3><table>${Object.entries(locs).sort((a, b) => b[1].t - a[1].t).map(([l, o]) => `<tr><td>${esc(l)}</td><td class="num">${o.n} visit${o.n === 1 ? '' : 's'}</td><td class="num hide-m faint">last ${o.last}</td><td class="num"><b>${money(o.t)}</b></td></tr>`).join('')}</table>
           <h3 style="margin-top:14px">Purchases</h3>${e.txs.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 100).map(t => txRow(t, true)).join('')}</td></tr>`;
       }
-      return `<tr class="store" data-act="stOpen" data-k="${esc(e.key)}"><td><b>${esc(e.name)}</b><div class="small faint">last ${e.last} · ${Object.keys(e.txs.reduce((a, t) => (a[t.location || '-'] = 1, a), {})).length} location(s)</div></td><td class="hide-m"><span class="chip"><span class="sw" style="display:inline-block;background:${catColor(e.category)}"></span> ${esc(e.category)}</span></td><td class="num">${e.count}</td><td class="num hide-m">${money(e.count ? e.total / e.count : 0)}</td><td class="num"><b>${money(e.total)}</b><div class="small faint">${(e.total / tot * 100).toFixed(1)}%</div></td></tr>${detail}`;
+      return `<tr class="store" data-act="stOpen" data-k="${esc(e.key)}"><td><b>${esc(e.name)}</b><div class="small faint">last ${e.last} · ${Object.keys(e.txs.reduce((a, t) => (a[t.location || '-'] = 1, a), {})).length} location(s)</div></td><td class="hide-m"><span class="chip"><span class="sw" style="display:inline-block;background:${catColor(e.category)}"></span> ${esc(e.category)}</span></td><td class="num">${e.count}</td><td class="num hide-m">${money(e.count ? e.total / e.count : 0)}</td><td class="num"><b>${money(e.total)}</b><div class="small faint">${tot > 0 && e.total > 0 ? (e.total / tot * 100).toFixed(1) + '%' : ''}</div></td></tr>${detail}`;
     }).join('')}</table>`;
 }
 
@@ -468,11 +488,11 @@ VIEWS.insights = () => {
   const end = defaultMonth(), n = ui.ins.range, ms = n === 'all' ? dataMonths().filter(m => live(data.txns).some(t => t.date.startsWith(m))).reverse() : lastN(end, n);
   const txs = spendInMonths(ms), months = Math.max(1, ms.filter(m => txs.some(t => t.date.startsWith(m))).length);
   const cards = buildInsights(txs, ms, months, end);
-  const total = sum(cards, c => c.save || 0);
+  const total = sum(cards.filter(c => !c.once), c => c.save || 0);
   return `<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Where you could save</h1><button class="btn primary" data-act="go" data-view="review">${icon('search').replace('<svg', '<svg style="width:15px;height:15px;vertical-align:-2px;margin-right:4px"')}Find unnecessary purchases</button><span class="spacer"></span>
     <div class="seg">${[[3, '3 months'], [6, '6 months'], [12, '12 months'], ['all', 'All']].map(([v, l]) => `<button class="${ui.ins.range == v ? 'on' : ''}" data-act="insRange" data-v="${v}">${l}</button>`).join('')}</div></div>
   ${txs.length ? `<div class="card" style="margin-bottom:16px;background:var(--brand2);border-color:transparent"><div class="row"><div><div class="small muted">Possible yearly savings found</div><div style="font-size:30px;font-weight:800;color:var(--brand)">${money0(total)}</div></div><span class="spacer"></span><div class="small muted" style="max-width:440px">Based on ${months} month${months === 1 ? '' : 's'} of spending (${money0(sum(txs, t => t.amount))} total). Estimates assume realistic cuts, not stopping everything. Highest-impact items first.</div></div></div>
-  <div class="grid g2">${cards.map(c => `<div class="card ins ${c.sev}"><div class="row" style="align-items:flex-start"><div style="flex:1"><h2 style="margin-bottom:4px">${c.title}</h2><div class="small muted">${c.body}</div></div>${c.save ? `<div class="num"><div class="save">${money0(c.save)}</div><div class="small faint">per year</div></div>` : ''}</div>${c.list ? `<ul class="small">${c.list.join('')}</ul>` : ''}</div>`).join('')}</div>`
+  <div class="grid g2">${cards.map(c => `<div class="card ins ${c.sev}"><div class="row" style="align-items:flex-start"><div style="flex:1"><h2 style="margin-bottom:4px">${c.title}</h2><div class="small muted">${c.body}</div></div>${c.save ? `<div class="num"><div class="save">${money0(c.save)}</div><div class="small faint">${c.once ? 'one-off' : 'per year'}</div></div>` : ''}</div>${c.list ? `<ul class="small">${c.list.join('')}</ul>` : ''}</div>`).join('')}</div>`
   : '<div class="card empty">Import a statement or add purchases to see insights.</div>'}`;
 };
 function buildInsights(txs, ms, months, end) {
@@ -519,11 +539,11 @@ function buildInsights(txs, ms, months, end) {
     body: 'These categories ran well above your 3-month average. Check whether it was a one-off or a new habit.',
     list: spikes.map(([c, v, a]) => li(esc(c), `${money0(v)} <span class="faint">vs ${money0(a)} avg</span>`))});
   // Duplicates
-  const dup = []; const sorted = txs.filter(t => t.amount > 0).sort((a, b) => a.date.localeCompare(b.date));
+  const dup = [], paired = new Set(); const sorted = txs.filter(t => t.amount > 0).sort((a, b) => a.date.localeCompare(b.date));
   for (let i = 0; i < sorted.length; i++) for (let j = i + 1; j < sorted.length; j++) { const a = sorted[i], b = sorted[j];
     if ((Date.parse(b.date) - Date.parse(a.date)) / 864e5 > 2) break;
-    if (mKey(a.merchant) === mKey(b.merchant) && Math.abs(a.amount - b.amount) < .005 && a.amount >= 5) dup.push([a, b]); }
-  if (dup.length) out.push({sev: 'high', title: 'Possible double charges', save: sum(dup, d => d[1].amount),
+    if (!paired.has(b.id) && !paired.has(a.id + '>') && mKey(a.merchant) === mKey(b.merchant) && Math.abs(a.amount - b.amount) < .005 && a.amount >= 5) { dup.push([a, b]); paired.add(b.id); paired.add(a.id + '>'); } }
+  if (dup.length) out.push({sev: 'high', title: 'Possible double charges', save: sum(dup, d => d[1].amount), once: true,
     body: 'Same store, same amount, within 2 days. Some are legitimate, but check them and dispute any real duplicates with Chase.',
     list: dup.slice(0, 6).map(([a, b]) => li(`${esc(a.merchant)} ${a.date} & ${b.date}`, money(a.amount)))});
   // Needs vs wants
@@ -540,7 +560,8 @@ function buildInsights(txs, ms, months, end) {
 
 /* ---- unnecessary purchases finder ---- */
 const DELIVERY_RE = /DOORDASH|UBER ?EATS|GRUBHUB|POSTMATES|INSTACART|GOPUFF|SEAMLESS|CAVIAR|DD \*/i;
-const STREAM_RE = /NETFLIX|HULU|DISNEY|HBO|MAX\.COM|PEACOCK|PARAMOUNT|SPOTIFY|YOUTUBE|APPLE ?TV|SIRIUS|AUDIBLE|STARZ|SHOWTIME|CRUNCHYROLL/i;
+const STREAM_RE = /NETFLIX|HULU|DISNEY ?PLUS|DISNEY\+|HBO ?MAX|\bMAX\.COM|PEACOCK|PARAMOUNT\+|PARAMOUNT ?PLUS|SPOTIFY|YOUTUBE ?(PREMIUM|TV)|APPLE ?TV|SIRIUSXM|AUDIBLE|STARZ|SHOWTIME|CRUNCHYROLL|SLING|FUBO/i;
+const isNeed = t => CAT[t.category]?.kind === 1;
 const isWant = t => CAT[t.category]?.kind === 2 && t.category !== 'Fees & Interest';
 const median = a => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
 const markOf = k => live(data.marks).find(x => x.id === k)?.v || '';
@@ -558,19 +579,19 @@ function findUnneeded(txs, months) {
   for (let i = 0; i < buys.length; i++) for (let j = i + 1; j < buys.length; j++) { const a = buys[i], b = buys[j];
     if ((Date.parse(b.date) - Date.parse(a.date)) / 864e5 > 2) break;
     if (!used.has(b.id) && mKey(a.merchant) === mKey(b.merchant) && Math.abs(a.amount - b.amount) < .005 && a.amount >= 5)
-      out.push({key: 'dup:' + b.id, tag: 'Double charge?', title: b.merchant, txs: take([b]), save: b.amount, sev: 'high',
+      out.push({key: 'dup:' + b.id, tag: 'Double charge?', title: b.merchant, txs: take([b]), save: b.amount, once: true, sev: 'high',
         why: `Charged ${money(b.amount)} on ${a.date} and again on ${b.date}. If you only bought it once, dispute the second charge with Chase.`}); }
   // 2. Fees and interest
   for (const t of free(buys.filter(t => t.category === 'Fees & Interest')))
-    out.push({key: 'fee:' + t.id, tag: 'Fee', title: t.merchant, txs: take([t]), save: t.amount, sev: 'high',
+    out.push({key: 'fee:' + t.id, tag: 'Fee', title: t.merchant, txs: take([t]), save: t.amount, once: true, sev: 'high',
       why: 'Interest and fees buy nothing. Paying the full balance on autopay stops interest, and Chase will often waive a first late fee if you call.'});
   // 3. Much bigger than usual at that store
   const hist = new Map(); for (const t of live(data.txns)) if (t.amount > 0 && isSpend(t)) { const k = mKey(t.merchant); (hist.get(k) || hist.set(k, []).get(k)).push(t.amount); }
   for (const t of free(buys.filter(isWant))) { const h = hist.get(mKey(t.merchant)) || []; if (h.length < 4) continue; const med = median(h);
-    if (t.amount >= 40 && t.amount > med * 2.5) out.push({key: 'big:' + t.id, tag: 'Bigger than usual', title: t.merchant, txs: take([t]), save: t.amount - med, sev: 'med',
+    if (t.amount >= 40 && t.amount > med * 2.5) out.push({key: 'big:' + t.id, tag: 'Bigger than usual', title: t.merchant, txs: take([t]), save: t.amount - med, once: true, sev: 'med',
       why: `${money(t.amount)} is about ${(t.amount / med).toFixed(1)}× what you usually spend at ${esc(t.merchant)} (${money(med)}). Worth checking it was planned.`}); }
   // 4. Delivery orders, 5. subscriptions, 6. small habits (grouped by store)
-  for (const e of byMerchant(free(buys))) {
+  for (const e of byMerchant(free(buys).filter(t => !isNeed(t)))) {
     const ts = e.txs, tot = sum(ts, t => t.amount), perMo = tot / months, avg = tot / ts.length;
     if (ts.some(t => DELIVERY_RE.test(t.rawDesc || '') || DELIVERY_RE.test(t.merchant))) {
       out.push({key: 'deliv:' + e.key, tag: 'Delivery', title: e.name, txs: take(ts), save: tot * .3, sev: 'med',
@@ -578,11 +599,14 @@ function findUnneeded(txs, months) {
       continue; }
     const mset = new Set(ts.map(t => t.date.slice(0, 7))), amts = ts.map(t => t.amount);
     const steady = Math.max(...amts) - Math.min(...amts) <= Math.max(1, avg * .15);
-    const recurring = (e.category === 'Subscriptions' || (mset.size >= 2 && steady && ts.length <= mset.size + 1)) && !['Utilities & Phone', 'Home', 'Groceries', 'Gas & Auto', 'Health & Fitness'].includes(e.category);
-    if (recurring || (STREAM_RE.test(e.name) && ts.length)) {
-      const monthly = ts.slice().sort((a, b) => b.date.localeCompare(a.date))[0].amount;
-      out.push({key: 'sub:' + e.key, tag: 'Subscription', title: e.name, txs: take(ts), save: tot, sev: 'low', stream: STREAM_RE.test(e.name), monthly,
-        why: `A repeat charge of about ${money(monthly)} a month (${money0(monthly * 12)} a year). Cancel it if nobody used it in the last month; you can sign up again when you need it.`});
+    const stream = STREAM_RE.test(e.name) || ts.some(t => STREAM_RE.test(t.rawDesc || ''));
+    const repeats = mset.size >= 2 && steady && ts.length <= mset.size + 1;
+    if (repeats || ((e.category === 'Subscriptions' || stream) && ts.length)) {
+      const last = ts.slice().sort((a, b) => b.date.localeCompare(a.date))[0].amount;
+      // A single charge (a yearly membership, or a new subscription) is not projected as monthly
+      out.push({key: 'sub:' + e.key, tag: 'Subscription', title: e.name, txs: take(ts), save: repeats ? tot : last, once: !repeats, sev: 'low', stream,
+        why: repeats ? `A repeat charge of about ${money(last)} a month (${money0(last * 12)} a year). Cancel it if nobody used it in the last month; you can sign up again when you need it.`
+          : `One charge of ${money(last)} in this period. If it renews (monthly or yearly) and nobody uses it, cancel it before the next charge.`});
       continue; }
     if (ts.every(isWant) && avg < 20 && ts.length / months >= 4)
       out.push({key: 'habit:' + e.key, tag: 'Small habit', title: e.name, txs: take(ts), save: tot * .5, sev: 'low',
@@ -590,26 +614,28 @@ function findUnneeded(txs, months) {
   }
   const streams = out.filter(f => f.stream);
   if (streams.length >= 2) for (const f of streams) f.why += ` You pay for ${streams.length} streaming services; keeping one or two and rotating the rest saves the most.`;
-  for (const f of out) f.total = sum(f.txs, t => t.amount);
-  return out.sort((a, b) => b.save - a.save);
+  for (const f of out) { f.total = sum(f.txs, t => t.amount); f.yearly = f.once ? 0 : f.save / months * 12; }
+  return out.sort((a, b) => (b.yearly || b.save) - (a.yearly || a.save));
 }
 // Monthly money freed by cutting what the finder found (skipping anything marked "needed")
-function unneededMonthly() { const {txs, months} = scanRange(); return sum(findUnneeded(txs, months).filter(f => markOf(f.key) !== 'needed'), f => f.save) / months; }
+// (always the last 3 months, and only spending that repeats: one-off finds don't free money every month)
+function unneededMonthly() { const end = defaultMonth(), ms = lastN(end, 3), txs = spendInMonths(ms), months = Math.max(1, ms.filter(m => txs.some(t => t.date.startsWith(m))).length);
+  return sum(findUnneeded(txs, months).filter(f => !f.once && markOf(f.key) !== 'needed'), f => f.yearly) / 12; }
 VIEWS.review = () => {
   const {txs, months} = scanRange(), flags = findUnneeded(txs, months);
   const open = flags.filter(f => markOf(f.key) !== 'needed'), kept = flags.filter(f => markOf(f.key) === 'needed');
-  const no = open.filter(f => markOf(f.key) === 'unneeded'), save = sum(open, f => f.save);
+  const no = open.filter(f => markOf(f.key) === 'unneeded'), yearly = sum(open, f => f.yearly), oneOff = sum(open.filter(f => f.once), f => f.save);
   const card = f => { const m = markOf(f.key);
-    return `<div class="card ins ${f.sev}"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div style="flex:1;min-width:0"><div class="row" style="gap:8px"><h2 style="margin:0">${esc(f.title)}</h2><span class="chip">${f.tag}</span>${m === 'unneeded' ? '<span class="chip" style="background:var(--bad);color:#fff">Not needed</span>' : ''}</div>
+    return `<div class="card ins ${f.sev}"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div style="flex:1;min-width:0"><div class="row" style="gap:8px"><h2 style="margin:0">${esc(f.title)}</h2><span class="chip">${f.tag}</span>${m === 'unneeded' ? '<span class="chip" style="background:var(--bad);color:var(--on)">Not needed</span>' : ''}</div>
       <div class="small muted" style="margin-top:6px">${f.why}</div></div><div class="num"><div style="font-weight:700">${money(f.total)}</div><div class="small faint">${f.txs.length} purchase${f.txs.length === 1 ? '' : 's'}</div></div></div>
       <ul class="small">${f.txs.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4).map(t => `<li>${t.date} · ${esc(t.person || 'Joint')}<span style="float:right" class="num">${money(t.amount)}</span></li>`).join('')}${f.txs.length > 4 ? `<li class="faint">and ${f.txs.length - 4} more</li>` : ''}</ul>
-      <div class="row" style="margin-top:10px"><span class="small pos" style="font-weight:600">Could save ${money0(f.save / months * 12)}/yr</span><span class="spacer"></span>
+      <div class="row" style="margin-top:10px"><span class="small pos" style="font-weight:600">${f.once ? `Could save ${money0(f.save)} (one-off)` : `Could save ${money0(f.yearly)}/yr`}</span><span class="spacer"></span>
       ${m === 'needed' ? `<button class="btn sm" data-act="mark" data-k="${f.key}" data-v="">Undo</button>` : `<button class="btn sm" data-act="mark" data-k="${f.key}" data-v="needed">Needed it</button><button class="btn sm ${m === 'unneeded' ? '' : 'danger'}" data-act="mark" data-k="${f.key}" data-v="${m === 'unneeded' ? '' : 'unneeded'}">${m === 'unneeded' ? 'Undo' : 'Not needed'}</button>`}</div></div>`; };
   return `<div class="row" style="margin-bottom:12px"><button class="btn sm" data-act="go" data-view="insights">← Insights</button><h1 style="margin:0">Unnecessary purchases</h1><span class="spacer"></span>
     <div class="seg">${[[3, '3 months'], [6, '6 months'], [12, '12 months'], ['all', 'All']].map(([v, l]) => `<button class="${ui.ins.range == v ? 'on' : ''}" data-act="insRange" data-v="${v}">${l}</button>`).join('')}</div></div>
   ${!txs.length ? '<div class="card empty">Import a statement or add purchases first.</div>' : `
-  <div class="card" style="margin-bottom:16px;background:var(--brand2);border-color:transparent"><div class="row"><div><div class="small muted">Could save by cutting these</div><div style="font-size:30px;font-weight:800;color:var(--brand)">${money0(save / months * 12)}<span style="font-size:15px;font-weight:600"> a year</span></div></div><span class="spacer"></span>
-    <div class="small muted" style="max-width:440px">${open.length} thing${open.length === 1 ? '' : 's'} to look at from ${months} month${months === 1 ? '' : 's'} of spending: double charges, fees, unusually big buys, delivery, subscriptions and small habits. Tap <b>Needed it</b> to hide one, or <b>Not needed</b> to keep it on the list. ${no.length ? `You've marked ${no.length} as not needed (${money0(sum(no, f => f.save) / months)}/month).` : ''} Groceries, bills, gas and health are never flagged.</div></div></div>
+  <div class="card" style="margin-bottom:16px;background:var(--brand2);border-color:transparent"><div class="row"><div><div class="small muted">Could save by cutting these</div><div style="font-size:30px;font-weight:800;color:var(--brand)">${money0(yearly)}<span style="font-size:15px;font-weight:600"> a year</span></div>${oneOff ? `<div class="small muted">plus ${money0(oneOff)} in one-off charges to check</div>` : ''}</div><span class="spacer"></span>
+    <div class="small muted" style="max-width:440px">${open.length} thing${open.length === 1 ? '' : 's'} to look at from ${months} month${months === 1 ? '' : 's'} of spending: double charges, fees, unusually big buys, delivery, subscriptions and small habits. Tap <b>Needed it</b> to hide one, or <b>Not needed</b> to keep it on the list. ${no.length ? `You've marked ${no.length} as not needed.` : ''} Everyday needs (groceries, bills, gas, health, kids and pets) are only flagged for possible double charges.</div></div></div>
   ${open.length ? `<div class="grid g2">${open.map(card).join('')}</div>` : '<div class="card empty">Nothing looks unnecessary in this period. Nice work.</div>'}
   ${kept.length ? `<details style="margin-top:16px"><summary>${kept.length} marked as needed</summary><div class="grid g2" style="margin-top:12px">${kept.map(card).join('')}</div></details>` : ''}`}`;
 };
@@ -626,37 +652,39 @@ function leftoverInfo() {
 const goalSaved = g => (g.saved || 0) + sum(live(data.deposits).filter(d => d.goal === g.id), d => d.amount);
 function planGoals() {
   const L = leftoverInfo(), cur = thisMonth(), goals = live(data.goals).filter(g => !g.done).sort((a, b) => (a.by || '9999').localeCompare(b.by || '9999') || (a.createdAt || 0) - (b.createdAt || 0));
-  let used = 0; const rows = [];
+  let used = 0, fixed = 0; const rows = [];
   const order = [...goals.filter(g => g.by || g.monthly > 0), ...goals.filter(g => !g.by && !(g.monthly > 0))];
   for (const g of order) {
     const saved = goalSaved(g), rem = Math.max(0, g.cost - saved); let monthly, ready, mode;
     if (g.by) { mode = 'by'; const n = Math.max(1, monthsBetween(cur, g.by) + 1); monthly = rem / n; ready = g.by; }
     else if (g.monthly > 0) { mode = 'monthly'; monthly = Math.min(g.monthly, rem); ready = addMonths(cur, Math.max(0, Math.ceil(rem / g.monthly) - 1)); }
     else { mode = 'auto'; const avail = Math.max(0, L.left - used); monthly = Math.min(avail, rem); ready = avail > 0 ? addMonths(cur, Math.max(0, Math.ceil(rem / avail) - 1)) : null; }
-    const room = L.left - used; if (mode !== 'auto') used += monthly;
-    const status = rem <= 0 ? 'ready' : !L.inc ? 'noinc' : mode === 'auto' ? (ready ? 'ok' : 'short') : monthly <= room + .5 ? (monthly > room * .6 ? 'tight' : 'ok') : 'short';
+    const room = L.left - used; used += monthly; if (mode !== 'auto') fixed += monthly;
+    const late = g.by && g.by < cur;
+    const status = rem <= 0 ? 'ready' : late ? 'late' : !L.inc ? 'noinc' : mode === 'auto' ? (ready ? 'ok' : 'short') : monthly <= room + .5 ? (monthly > room * .6 ? 'tight' : 'ok') : 'short';
     rows.push({g, saved, rem, monthly, ready, mode, status, room: Math.max(0, room)});
   }
-  return {L, rows, used};
+  return {L, rows, used: fixed};
 }
 const readyIn = (rem, perMonth) => perMonth > 0 ? monthLabel(addMonths(thisMonth(), Math.max(0, Math.ceil(rem / perMonth) - 1))) : null;
 VIEWS.goals = () => {
   const {L, rows, used} = planGoals(), done = live(data.goals).filter(g => g.done), extra = unneededMonthly();
-  const ST = {ok: ['On track', 'var(--good)'], tight: ['Tight', 'var(--warn)'], short: ['Not enough room', 'var(--bad)'], ready: ['Saved up', 'var(--good)'], noinc: ['Add income', 'var(--ink3)']};
-  const goalCard = r => { const {g} = r, p = g.cost ? Math.min(100, r.saved / g.cost * 100) : 0, [sl, sc] = ST[r.status];
+  const ST = {late: ['Date passed', 'var(--bad)'], ok: ['On track', 'var(--good)'], tight: ['Tight', 'var(--warn)'], short: ['Not enough room', 'var(--bad)'], ready: ['Saved up', 'var(--good)'], noinc: ['Add income', 'var(--ink3)']};
+  const goalCard = r => { const {g} = r, p = g.cost ? Math.max(0, Math.min(100, r.saved / g.cost * 100)) : 0, [sl, sc] = ST[r.status];
     const faster = r.rem > 0 && extra > 1 && r.status !== 'noinc' && r.ready !== thisMonth() ? readyIn(r.rem, r.monthly + extra) : null;
     const advice = r.status === 'ready' ? `You have the full ${money0(g.cost)} set aside. Tap <b>Bought it</b> when you buy it.`
+      : r.status === 'late' ? `The buy-by month (${monthLabel(g.by)}) has passed with ${money0(r.rem)} still to go. Tap the pencil to pick a new month.`
       : r.status === 'noinc' ? 'Add your take-home pay on the Income tab so the app can tell whether this fits.'
-      : r.status === 'short' ? `Setting aside ${money0(r.monthly)} a month would take more than the ${money0(r.room)} you usually have left${rows.length > 1 ? ' after your other plans' : ''}. ${r.room > 0 ? `At ${money0(r.room)} a month it would be ready in <b>${readyIn(r.rem, r.room)}</b>.` : 'Cutting spending first would make room.'}`
       : r.mode === 'auto' ? (!r.ready ? `There's no money free each month for this yet${rows.length > 1 ? ' after your other plans' : ''}. Give it a date or a monthly amount, or cut some spending first.` : r.ready === thisMonth() ? `What you usually have free each month (${money0(r.room)}) already covers it, so you could buy it now and still keep your other plans on track.` : `Putting everything you usually have free (${money0(r.room)} a month) towards it, you could buy it in <b>${monthLabel(r.ready)}</b>. Add a date or a monthly amount to plan it properly.`)
+      : r.status === 'short' ? `Setting aside ${money0(r.monthly)} a month would take more than the ${money0(r.room)} you usually have left${rows.length > 1 ? ' after your other plans' : ''}. ${r.room > 0 ? `At ${money0(r.room)} a month it would be ready in <b>${readyIn(r.rem, r.room)}</b>.` : 'Cutting spending first would make room.'}`
       : `Set aside <b>${money0(r.monthly)} a month</b> to buy it in <b>${monthLabel(r.ready)}</b>. That's ${L.left > 0 ? (r.monthly / L.left * 100).toFixed(0) + '% of what you usually have left over' : 'more than you usually have left over'}.`;
     return `<div class="card"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div style="flex:1;min-width:0"><h2 style="margin:0 0 2px">${esc(g.name)}</h2>
       <div class="small faint">${money0(g.cost)}${g.person ? ' · ' + esc(g.person) : ''}${g.by ? ' · buy by ' + monthLabel(g.by) : g.monthly ? ` · ${money0(g.monthly)} a month` : ''}${g.note ? ' · ' + esc(g.note) : ''}</div></div>
-      <span class="chip" style="background:${sc};color:#fff;flex:none">${sl}</span></div>
+      <span class="chip" style="background:${sc};color:var(--on);flex:none">${sl}</span></div>
       <div class="row small" style="margin-top:12px"><span>${money0(r.saved)} saved</span><span class="spacer"></span><span class="muted">${money0(r.rem)} to go</span></div>
       <div class="bar" style="margin-top:4px"><span style="width:${p}%;background:var(--brand)"></span></div>
       <div class="small muted" style="margin-top:10px">${advice}</div>
-      ${faster && faster !== (r.ready && monthLabel(r.ready)) ? `<div class="small" style="margin-top:6px">Faster: cut the <a href="#review" data-act="go" data-view="review">unnecessary purchases found</a> (about ${money0(extra)} a month) and it's ready in <b>${faster}</b>.</div>` : ''}
+      ${faster && r.status !== 'late' && faster !== (r.ready && monthLabel(r.ready)) ? `<div class="small" style="margin-top:6px">Faster: cut the <a href="#review" data-act="go" data-view="review">unnecessary purchases found</a> (about ${money0(extra)} a month) and it's ready in <b>${faster}</b>.</div>` : ''}
       <div class="row" style="margin-top:12px;gap:8px"><button class="btn sm primary" data-act="goalAdd" data-id="${g.id}">+ Add savings</button>${r.rem <= 0 ? `<button class="btn sm" data-act="goalDone" data-id="${g.id}">Bought it</button>` : ''}<span class="spacer"></span>
         <button class="iconbtn" title="Edit" data-act="goalEdit" data-id="${g.id}">${icon('edit')}</button><button class="iconbtn" title="Delete" data-act="goalDel" data-id="${g.id}">${icon('trash')}</button></div></div>`; };
   return `<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Plan a purchase</h1><span class="spacer"></span><button class="btn primary" data-act="goalNew">+ New plan</button></div>
@@ -720,7 +748,7 @@ VIEWS.import = () => {
   ${stmts.length ? `<table><tr><th>Month</th><th class="hide-m">Period</th><th class="num">Items</th><th class="num">Charges</th><th class="num hide-m">New balance</th><th></th></tr>${stmts.map(s => `<tr><td><b>${monthLabel(s.month)}</b><div class="small faint">${esc(s.file || '')}</div></td><td class="hide-m small">${s.open ? s.open + ' → ' : ''}${s.close || ''}</td><td class="num">${s.count}</td><td class="num">${money(s.purchases)}</td><td class="num hide-m">${s.newBalance != null ? money(s.newBalance) : '–'}</td><td class="num"><button class="btn sm" data-act="viewStmt" data-id="${s.id}">View</button> <button class="iconbtn" style="display:inline-block" title="Remove statement and its transactions" data-act="delStmt" data-id="${s.id}">${icon('trash')}</button></td></tr>`).join('')}</table>` : '<div class="empty small">Nothing imported yet.</div>'}</div>`;
 };
 function importPreview(p) {
-  const existing = new Set(data.txns.map(t => t.id));
+  const existing = new Set(live(data.txns).map(t => t.id));
   const fresh = p.items.filter(i => !existing.has(i.id));
   const charges = sum(p.items.filter(i => i.amount > 0 && i.category !== 'Payment'), i => i.amount), credits = sum(p.items.filter(i => i.amount < 0), i => i.amount);
   let html = '', day = '';
@@ -757,7 +785,7 @@ VIEWS.plan = () => {
   </div>
   <div class="card" style="margin-top:16px"><h2>Income</h2>
     <div class="small muted" style="margin-bottom:10px">Enter take-home pay (after taxes) per paycheck. Use "One-time" for bonuses, tax refunds or side jobs.</div>
-    ${inc.length ? `<table><tr><th>Person</th><th>Source</th><th class="num">Amount</th><th class="hide-m">How often</th><th class="num">Per month</th><th></th></tr>${inc.map(i => `<tr><td>${esc(i.person)}</td><td>${esc(i.name)}</td><td class="num">${money(i.amount)}</td><td class="hide-m">${FREQ[i.freq][0]}${i.freq === 'once' ? ' · ' + esc(i.date) : ''}</td><td class="num"><b>${i.freq === 'once' ? '–' : money0(monthlyOf(i))}</b></td><td class="num"><button class="iconbtn" data-act="delInc" data-id="${i.id}" title="Remove">${icon('trash')}</button></td></tr>`).join('')}</table>` : ''}
+    ${inc.length ? `<div class="tscroll"><table><tr><th>Person</th><th>Source</th><th class="num">Amount</th><th class="hide-m">How often</th><th class="num">Per month</th><th></th></tr>${inc.map(i => `<tr><td>${esc(i.person)}</td><td>${esc(i.name)}</td><td class="num">${money(i.amount)}</td><td class="hide-m">${FREQ[i.freq][0]}${i.freq === 'once' ? ' · ' + esc(i.date) : ''}</td><td class="num"><b>${i.freq === 'once' ? '–' : money0(monthlyOf(i))}</b></td><td class="num"><button class="iconbtn" data-act="delInc" data-id="${i.id}" title="Remove">${icon('trash')}</button></td></tr>`).join('')}</table></div>` : ''}
     <div class="row" style="margin-top:12px;align-items:flex-end">
       <label class="f">Person<select id="iP">${data.settings.people.map(p => `<option>${esc(p)}</option>`).join('')}</select></label>
       <label class="f" style="flex:1;min-width:140px">Source<input type="text" id="iN" placeholder="e.g. Paycheck – Acme Co"></label>
@@ -768,8 +796,8 @@ VIEWS.plan = () => {
     </div></div>
   <div class="card" style="margin-top:16px"><div class="row"><h2 style="margin:0">Monthly budgets</h2><span class="spacer"></span><button class="btn sm" data-act="suggestBudgets">Suggest budgets (10% under my average)</button></div>
     <div class="small muted" style="margin:6px 0 10px">Set a monthly limit per category. The Home screen shows progress for the month you're viewing.</div>
-    <table><tr><th>Category</th><th class="num">3-month avg</th><th class="num">Monthly budget</th></tr>
-    ${CAT_NAMES.filter(c => c !== 'Payment').map(c => `<tr><td><span class="sw" style="display:inline-block;background:${catColor(c)}"></span> ${esc(c)}</td><td class="num muted">${money0(avg(c))}</td><td class="num"><input type="number" min="0" step="10" style="width:110px;text-align:right" value="${bmap[c] || ''}" placeholder="—" data-chg="budget" data-c="${esc(c)}"></td></tr>`).join('')}</table></div>`;
+    <div class="tscroll"><table><tr><th>Category</th><th class="num">3-month avg</th><th class="num">Monthly budget</th></tr>
+    ${CAT_NAMES.filter(c => c !== 'Payment').map(c => `<tr><td><span class="sw" style="display:inline-block;background:${catColor(c)}"></span> ${esc(c)}</td><td class="num muted">${money0(avg(c))}</td><td class="num"><input type="number" min="0" step="10" style="width:90px;text-align:right" value="${bmap[c] || ''}" placeholder="—" aria-label="${esc(c)} monthly budget" data-chg="budget" data-c="${esc(c)}"></td></tr>`).join('')}</table></div></div>`;
 };
 
 /* ---- sync ---- */
@@ -1057,7 +1085,8 @@ const PDF = (() => {
 
 /* ================= statement parsing ================= */
 const fullYear = y => y < 100 ? 2000 + y : y;
-const mdy = s => { const [m, d, y] = s.split('/').map(Number); return iso(fullYear(y), m, d); };
+const validDate = (y, m, d) => m >= 1 && m <= 12 && d >= 1 && d <= new Date(y, m, 0).getDate();
+const mdy = s => { const [m, d, y] = s.split('/').map(Number), Y = fullYear(y); return validDate(Y, m, d) ? iso(Y, m, d) : null; };
 function parseStatementText(lines) {
   const all = lines.join('\n');
   let open = null, close = null;
@@ -1071,10 +1100,10 @@ function parseStatementText(lines) {
   for (const raw of lines) {
     const ln = raw.replace(/\s+/g, ' ').trim(); const m = re.exec(ln); if (!m) continue;
     let desc = m[4].replace(/^\d{1,2}\/\d{1,2}(\/\d{2,4})?\s+/, '').trim();
-    if (!desc || /^(Opening|Closing|Payment Due|New Balance|Previous Balance|Minimum|Statement|Total)/i.test(desc) || /^[\d\s.,$%-]+$/.test(desc)) continue;
+    if (!desc || /^(Opening\/Closing|Opening Balance|Closing Balance|Closing Date|Payment Due|New Balance|Previous Balance|Minimum Payment|Statement (Date|Balance|Period)|Total (fees|interest|payments|purchases|charges|credits|balance)|Fees Charged|Interest Charged)/i.test(desc) || /^[\d\s.,$%-]+$/.test(desc)) continue;
     let amt = parseFloat(m[5].replace(/[\s$,]/g, '')); if (/\d-$/.test(ln)) amt = -Math.abs(amt);
-    const mo = +m[1], dy = +m[2]; if (!isFinite(amt) || !amt || mo < 1 || mo > 12 || dy < 1 || dy > 31) continue;
-    const yr = m[3] ? fullYear(+m[3]) : (mo > rm ? ry - 1 : ry);
+    const mo = +m[1], dy = +m[2], yr = m[3] ? fullYear(+m[3]) : (mo > rm ? ry - 1 : ry);
+    if (!isFinite(amt) || !amt || !validDate(yr, mo, dy)) continue;
     items.push({date: iso(yr, mo, dy), rawDesc: desc, amount: amt});
   }
   return {open, close, newBalance: nb ? parseFloat(nb[1].replace(/,/g, '')) : null, items};
@@ -1096,13 +1125,13 @@ function parseCSVStatement(text) {
   if (cd < 0 || cdesc < 0 || (camt < 0 && cdeb < 0)) throw new Error('Could not find Date / Description / Amount columns in this CSV');
   let items = rows.slice(1).map(r => {
     const ds = (r[cd] || '').trim(); let date;
-    if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(ds)) date = mdy(ds); else if (/^\d{4}-\d{2}-\d{2}/.test(ds)) date = ds.slice(0, 10); else return null;
+    if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(ds)) date = mdy(ds); else if (/^\d{4}-\d{2}-\d{2}/.test(ds) && validDate(+ds.slice(0, 4), +ds.slice(5, 7), +ds.slice(8, 10))) date = ds.slice(0, 10); if (!date) return null;
     let amt = camt >= 0 ? parseFloat((r[camt] || '').replace(/[$,\s]/g, '')) : (parseFloat((r[cdeb] || '0').replace(/[$,\s]/g, '')) || 0) - (parseFloat((r[ccred] || '0').replace(/[$,\s]/g, '')) || 0);
     if (!isFinite(amt) || !amt) return null;
     return {date, rawDesc: (r[cdesc] || '').trim(), amount: amt, hint: ccat >= 0 ? r[ccat] : '', type: ctype >= 0 ? (r[ctype] || '').toLowerCase() : ''};
   }).filter(Boolean);
   // Chase card CSVs show purchases as negative: flip so purchases are positive
-  if (camt >= 0) { const sales = items.filter(i => i.type ? i.type === 'sale' : !/PAYMENT/i.test(i.rawDesc)); if (sales.length && sales.filter(i => i.amount < 0).length > sales.length / 2) items.forEach(i => i.amount = -i.amount); }
+  if (camt >= 0) { let sales = items.filter(i => i.type === 'sale'); if (!sales.length) sales = items.filter(i => !/PAYMENT|DEPOSIT|TRANSFER|PAYROLL|REFUND|RETURN/i.test(i.rawDesc)); if (sales.length && sales.filter(i => i.amount < 0).length > sales.length / 2) items.forEach(i => i.amount = -i.amount); }
   return {open: null, close: null, newBalance: null, items};
 }
 async function readFile(file) {
@@ -1129,15 +1158,18 @@ function prepareImport(parsed, file, warn) {
     const pd = parseDesc(i.rawDesc);
     return {id, date: i.date, rawDesc: i.rawDesc, amount: i.amount, ...pd, category: categorize(i.rawDesc, pd.merchant, i.hint)};
   });
-  let month = parsed.close ? parsed.close.slice(0, 7) : null;
-  if (!month) { const c = {}; items.forEach(i => c[i.date.slice(0, 7)] = (c[i.date.slice(0, 7)] || 0) + 1); month = Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || thisMonth(); }
+  // The month most of the statement's purchases fall in (a Dec 4 – Jan 3 statement is mostly December)
+  const c = {}; items.forEach(i => c[i.date.slice(0, 7)] = (c[i.date.slice(0, 7)] || 0) + 1);
+  const month = Object.entries(c).sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0]?.[0] || (parsed.close ? parsed.close.slice(0, 7) : thisMonth());
   ui.imp = {file, items, month, open: parsed.open, close: parsed.close, newBalance: parsed.newBalance, person: 'Joint', warn};
   render();
 }
 function commitImport() {
-  const p = ui.imp, existing = new Set(data.txns.map(t => t.id)), sid = 's' + hash(p.file + p.month + p.items.length);
+  const p = ui.imp, byId = new Map(data.txns.map(t => [t.id, t])), sid = 's' + hash(p.file + p.month + p.items.length);
   const t0 = now(); let n = 0;
-  for (const i of p.items) if (!existing.has(i.id)) { data.txns.push({...i, person: p.person, stmt: sid, source: 'import', updatedAt: t0}); n++; }
+  for (const i of p.items) { const old = byId.get(i.id);
+    if (!old) { data.txns.push({...i, person: p.person, stmt: sid, source: 'import', updatedAt: t0}); n++; }
+    else if (old.deleted) { Object.assign(old, i, {deleted: false, person: p.person, stmt: sid, source: 'import', updatedAt: t0}); n++; } }
   const charges = sum(p.items.filter(i => i.amount > 0 && i.category !== 'Payment'), i => i.amount);
   data.statements = data.statements.filter(s => s.id !== sid);
   data.statements.push({id: sid, month: p.month, open: p.open, close: p.close, newBalance: p.newBalance, purchases: charges, count: p.items.length, file: p.file, updatedAt: t0});
@@ -1175,27 +1207,27 @@ function loadDemo() {
     data.txns.push({id: 'demo' + uid(), date: iso(y, mo, 5), rawDesc: 'Payment Thank You-Mobile', amount: -1500, ...parseDesc('Payment Thank You-Mobile'), category: 'Payment', person: 'Joint', source: 'demo', updatedAt: t0});
     if (k === 1) data.txns.push({id: 'demo' + uid(), date: iso(y, mo, 14), rawDesc: 'PURCHASE INTEREST CHARGE', amount: 38.12, merchant: 'Purchase Interest Charge', location: '', category: 'Fees & Interest', person: 'Joint', source: 'demo', updatedAt: t0});
   }
-  if (!live(data.incomes).length) { data.incomes.push({id: 'demo-i1', person: data.settings.people[0], name: 'Paycheck (sample)', amount: 2100, freq: 'biweekly', source: 'demo', updatedAt: t0}, {id: 'demo-i2', person: data.settings.people[1], name: 'Paycheck (sample)', amount: 1650, freq: 'semimonthly', source: 'demo', updatedAt: t0}); }
-  if (!live(data.goals).length) { data.goals.push({id: 'demo-g1', name: 'New laptop (sample)', cost: 1400, saved: 300, by: addMonths(end, 4), monthly: 0, person: 'Joint', note: '', createdAt: t0, source: 'demo', updatedAt: t0}, {id: 'demo-g2', name: 'Summer holiday (sample)', cost: 9000, saved: 0, by: '', monthly: 0, person: 'Joint', note: '', createdAt: t0 + 1, source: 'demo', updatedAt: t0}); data.deposits.push({id: 'demo-d1', goal: 'demo-g1', amount: 150, date: todayISO(), source: 'demo', updatedAt: t0}); }
+  if (!live(data.incomes).length) { data.incomes.push({id: 'demo' + uid(), person: data.settings.people[0], name: 'Paycheck (sample)', amount: 2100, freq: 'biweekly', source: 'demo', updatedAt: t0}, {id: 'demo' + uid(), person: data.settings.people[1], name: 'Paycheck (sample)', amount: 1650, freq: 'semimonthly', source: 'demo', updatedAt: t0}); }
+  if (!live(data.goals).length) { const g1 = 'demo' + uid(); data.goals.push({id: g1, name: 'New laptop (sample)', cost: 1400, saved: 300, by: addMonths(end, 4), monthly: 0, person: 'Joint', note: '', createdAt: t0, source: 'demo', updatedAt: t0}, {id: 'demo' + uid(), name: 'Summer holiday (sample)', cost: 9000, saved: 0, by: '', monthly: 0, person: 'Joint', note: '', createdAt: t0 + 1, source: 'demo', updatedAt: t0}); data.deposits.push({id: 'demo' + uid(), goal: g1, amount: 150, date: todayISO(), source: 'demo', updatedAt: t0}); }
   save(); ui.month = null; render(); toast('Sample data loaded. Remove it any time on the Sync tab.');
 }
 
 /* ================= events ================= */
 const ACT = {
-  go: el => { if (ui.view === 'import' && el.dataset.view !== 'import') ui.imp = null; go(el.dataset.view); },
+  go: el => { if (ui.view === 'import' && el.dataset.view !== 'import') ui.imp = null; if (el.classList.contains('navbtn')) ui.tx.stmt = null; go(el.dataset.view); },
   pickMonth: el => { ui.month = el.dataset.m; render(); },
   addTx: () => txModal(null),
-  editTx: el => txModal(data.txns.find(t => t.id === el.dataset.id)),
+  editTx: el => txModal(getLive(data.txns, el.dataset.id)),
   closeModal,
   saveTx: el => {
     const merchant = $('#mM').value.trim(), amount = parseFloat($('#mA').value), date = $('#mD').value;
     if (!merchant || !isFinite(amount) || !date) return toast('Please fill in store, amount and date');
     const f = {merchant, location: $('#mL').value.trim(), amount, date, category: $('#mC').value, person: $('#mP').value, note: $('#mN').value.trim(), updatedAt: now()};
-    if (el.dataset.id) Object.assign(data.txns.find(t => t.id === el.dataset.id), f, {catManual: true});
+    if (el.dataset.id) Object.assign(getLive(data.txns, el.dataset.id), f, {catManual: true});
     else data.txns.push({id: 'm' + uid(), rawDesc: merchant + (f.location ? ' ' + f.location : ''), source: 'manual', catManual: true, ...f});
     save(); closeModal(); render(); toast('Saved');
   },
-  delTx: el => { const t = data.txns.find(x => x.id === el.dataset.id); if (!confirm(`Delete ${t.merchant} ${money(t.amount)} on ${t.date}?`)) return; t.deleted = true; t.updatedAt = now(); save(); render(); },
+  delTx: el => { const t = getLive(data.txns, el.dataset.id); if (!confirm(`Delete ${t.merchant} ${money(t.amount)} on ${t.date}?`)) return; t.deleted = true; t.updatedAt = now(); save(); render(); },
   more: () => { ui.tx.limit += 300; renderTxList(); },
   stPeriod: el => { ui.stores.period = el.dataset.v; render(); },
   stOpen: (el, e) => { if (e.target.closest('.tx')) return; ui.stores.open = ui.stores.open === el.dataset.k ? null : el.dataset.k; renderStores(); },
@@ -1204,12 +1236,13 @@ const ACT = {
   parsePaste: () => { const t = $('#pasteTxt').value; if (!t.trim()) return toast('Paste the statement text first'); prepareImport(parseStatementText(t.split(/\r?\n/)), 'Pasted statement text', ''); },
   impCancel: () => { ui.imp = null; render(); },
   impCommit: commitImport,
-  viewStmt: el => { const s = data.statements.find(x => x.id === el.dataset.id); ui.tx = {...ui.tx, month: '', cat: '', person: '', q: ''}; ui.tx.stmt = s.id; ui.tx.month = s.month; go('tx'); },
-  delStmt: el => { const s = data.statements.find(x => x.id === el.dataset.id); const txs = data.txns.filter(t => t.stmt === s.id && !t.deleted);
+  viewStmt: el => { const s = getLive(data.statements, el.dataset.id); ui.tx = {...ui.tx, month: '', cat: '', person: '', q: '', stmt: s.id}; go('tx'); },
+  clearStmt: () => { ui.tx.stmt = null; render(); },
+  delStmt: el => { const s = getLive(data.statements, el.dataset.id); const txs = data.txns.filter(t => t.stmt === s.id && !t.deleted);
     if (!confirm(`Remove the ${monthLabel(s.month)} statement and its ${txs.length} transactions?`)) return; const t0 = now(); txs.forEach(t => { t.deleted = true; t.updatedAt = t0; }); s.deleted = true; s.updatedAt = t0; save(); render(); },
   addInc: () => { const amount = parseFloat($('#iA').value); if (!isFinite(amount) || amount <= 0) return toast('Enter the take-home amount');
     data.incomes.push({id: 'i' + uid(), person: $('#iP').value, name: $('#iN').value.trim() || 'Income', amount, freq: $('#iF').value, date: $('#iD').value, updatedAt: now()}); save(); render(); toast('Income added'); },
-  delInc: el => { const i = data.incomes.find(x => x.id === el.dataset.id); if (!confirm(`Remove ${i.name}?`)) return; i.deleted = true; i.updatedAt = now(); save(); render(); },
+  delInc: el => { const i = getLive(data.incomes, el.dataset.id); if (!confirm(`Remove ${i.name}?`)) return; i.deleted = true; i.updatedAt = now(); save(); render(); },
   suggestBudgets: () => { const ms = lastN(defaultMonth(), 3), t0 = now();
     for (const c of CAT_NAMES) { if (c === 'Payment') continue; const a = sum(spendInMonths(ms).filter(t => t.category === c), t => t.amount) / 3; if (a < 5) continue;
       const b = data.budgets.find(x => x.id === c); const amt = Math.round(a * .9 / 10) * 10; if (b) Object.assign(b, {amount: amt, deleted: false, updatedAt: t0}); else data.budgets.push({id: c, amount: amt, updatedAt: t0}); }
@@ -1227,30 +1260,30 @@ const ACT = {
   exportJson: (el, e, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], {type: 'application/json'})); a.download = name || `family-budget-backup-${todayISO()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); },
   mark: el => { const k = el.dataset.k, v = el.dataset.v, m = data.marks.find(x => x.id === k); if (m) Object.assign(m, {v, deleted: !v, updatedAt: now()}); else if (v) data.marks.push({id: k, v, updatedAt: now()}); save(); render(); if (v) toast(v === 'needed' ? 'Hidden. Find it under "marked as needed".' : 'Marked as not needed'); },
   goalNew: () => goalModal(null),
-  goalEdit: el => goalModal(data.goals.find(g => g.id === el.dataset.id)),
+  goalEdit: el => goalModal(getLive(data.goals, el.dataset.id)),
   goalSave: el => { const name = $('#gN').value.trim(), cost = parseFloat($('#gC').value);
     if (!name || !(cost > 0)) return toast('Please enter what it is and its price');
     const f = {name, cost, saved: parseFloat($('#gS').value) || 0, by: $('#gB').value || '', monthly: parseFloat($('#gM').value) || 0, person: $('#gP').value, note: $('#gT').value.trim(), updatedAt: now()};
-    if (el.dataset.id) Object.assign(data.goals.find(g => g.id === el.dataset.id), f); else data.goals.push({id: 'g' + uid(), createdAt: now(), ...f});
+    if (el.dataset.id) Object.assign(getLive(data.goals, el.dataset.id), f); else data.goals.push({id: 'g' + uid(), createdAt: now(), ...f});
     save(); closeModal(); if (ui.view !== 'goals') go('goals'); else render(); toast('Plan saved'); },
-  goalDel: el => { const g = data.goals.find(x => x.id === el.dataset.id); if (!confirm(`Delete the plan for ${g.name}?`)) return; const t0 = now(); g.deleted = true; g.updatedAt = t0;
+  goalDel: el => { const g = getLive(data.goals, el.dataset.id); if (!confirm(`Delete the plan for ${g.name}?`)) return; const t0 = now(); g.deleted = true; g.updatedAt = t0;
     data.deposits.filter(d => d.goal === g.id && !d.deleted).forEach(d => { d.deleted = true; d.updatedAt = t0; }); save(); render(); },
-  goalAdd: el => depositModal(data.goals.find(g => g.id === el.dataset.id)),
+  goalAdd: el => depositModal(getLive(data.goals, el.dataset.id)),
   depSave: el => { const amount = parseFloat($('#dA').value); if (!isFinite(amount) || !amount) return toast('Enter an amount');
     data.deposits.push({id: 'd' + uid(), goal: el.dataset.id, amount, date: $('#dD').value || todayISO(), updatedAt: now()}); save(); closeModal(); render();
-    const g = data.goals.find(x => x.id === el.dataset.id); toast(goalSaved(g) >= g.cost ? `You've saved enough for ${g.name}!` : `${money0(goalSaved(g))} of ${money0(g.cost)} saved`); },
-  goalDone: el => { const g = data.goals.find(x => x.id === el.dataset.id); Object.assign(g, {done: true, doneAt: todayISO(), updatedAt: now()}); save(); render(); toast(`Enjoy your ${g.name}!`); },
+    const g = getLive(data.goals, el.dataset.id); toast(goalSaved(g) >= g.cost ? `You've saved enough for ${g.name}!` : `${money0(goalSaved(g))} of ${money0(g.cost)} saved`); },
+  goalDone: el => { const g = getLive(data.goals, el.dataset.id); Object.assign(g, {done: true, doneAt: todayISO(), updatedAt: now()}); save(); render(); toast(`Enjoy your ${g.name}!`); },
   demo: loadDemo,
   clearDemo: () => { const t0 = now(); data.txns.concat(data.incomes, data.goals, data.deposits).filter(x => x.source === 'demo' && !x.deleted).forEach(x => { x.deleted = true; x.updatedAt = t0; }); save(); render(); toast('Sample data removed'); },
   wipe: async () => { if (!confirm('Erase all budget data stored in this browser? The shared Drive file is not touched.')) return; localStorage.removeItem(STORE_KEY); await idb.set('handle', undefined); location.reload(); },
 };
 const CHG = {
   month: el => { ui.month = el.value; render(); },
-  txMonth: el => { ui.tx.month = el.value; ui.tx.limit = 300; renderTxList(); },
+  txMonth: el => { ui.tx.stmt = null; ui.tx.month = el.value; ui.tx.limit = 300; renderTxList(); },
   txCat: el => { ui.tx.cat = el.value; renderTxList(); },
   txPerson: el => { ui.tx.person = el.value; renderTxList(); },
   txSetCat: el => {
-    const t = data.txns.find(x => x.id === el.dataset.id), c = el.value, t0 = now(); Object.assign(t, {category: c, catManual: true, updatedAt: t0});
+    const t = getLive(data.txns, el.dataset.id), c = el.value, t0 = now(); Object.assign(t, {category: c, catManual: true, updatedAt: t0});
     const k = mKey(t.merchant); const r = data.rules.find(x => x.id === k); if (r) Object.assign(r, {category: c, deleted: false, updatedAt: t0}); else data.rules.push({id: k, category: c, updatedAt: t0});
     let n = 0; for (const o of data.txns) if (!o.deleted && o !== t && mKey(o.merchant) === k && !o.catManual && o.category !== c) { o.category = c; o.updatedAt = t0; n++; }
     save(); toast(`${t.merchant} → ${c}${n ? ` (also updated ${n} other purchase${n === 1 ? '' : 's'})` : ''}. Future imports will use this too.`); if (n) renderTxList();
@@ -1261,14 +1294,15 @@ const CHG = {
   impPerson: el => { ui.imp.person = el.value; },
   personName: el => { const old = data.settings.people[+el.dataset.i], nw = el.value.trim() || old; if (nw === old) return;
     data.settings.people[+el.dataset.i] = nw; data.settings.updatedAt = now();
-    for (const x of [...data.incomes, ...data.txns]) if (x.person === old) { x.person = nw; x.updatedAt = now(); } save(); render(); },
+    for (const x of [...data.incomes, ...data.txns, ...data.goals]) if (x.person === old) { x.person = nw; x.updatedAt = now(); } save(); render(); },
   budget: el => { const c = el.dataset.c, v = parseFloat(el.value) || 0, b = data.budgets.find(x => x.id === c); if (b) Object.assign(b, {amount: v, deleted: !v, updatedAt: now()}); else if (v) data.budgets.push({id: c, amount: v, updatedAt: now()}); save(); },
 };
 const INP = {
   txQ: el => { ui.tx.q = el.value; ui.tx.limit = 300; renderTxList(); },
   stQ: el => { ui.stores.q = el.value; renderStores(); },
 };
-document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) { if (e.target.id === 'modal') closeModal(); return; } if (el.tagName === 'A') e.preventDefault(); ACT[el.dataset.act]?.(el, e); });
+let downOnBackdrop = false; document.addEventListener('mousedown', e => { downOnBackdrop = e.target.id === 'modal'; });
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) { if (e.target.id === 'modal' && downOnBackdrop) closeModal(); return; } if (el.tagName === 'A') e.preventDefault(); ACT[el.dataset.act]?.(el, e); });
 document.addEventListener('change', e => { const el = e.target.closest('[data-chg]'); if (el) CHG[el.dataset.chg]?.(el, e); });
 document.addEventListener('input', e => { const el = e.target.closest('[data-inp]'); if (el) INP[el.dataset.inp]?.(el, e); });
 document.addEventListener('focusout', () => setTimeout(() => { if (safeRender.pending && !$('#app').contains(document.activeElement)) { safeRender.pending = false; render(); } }, 0));

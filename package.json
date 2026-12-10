@@ -24,7 +24,7 @@
     "productName": "Family Budget",
     "copyright": "TheCrowBro",
     "directories": { "buildResources": "desktop/build", "output": "dist" },
-    "files": ["index.html", "manifest.json", "icon.svg", "desktop/main.js", "desktop/updater.js", "package.json"],
+    "files": ["index.html", "manifest.json", "icon.svg", "icon-*.png", "desktop/main.js", "desktop/updater.js", "package.json"],
     "asar": true,
     "win": {
       "icon": "desktop/build/icon.png",

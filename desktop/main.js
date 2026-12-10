@@ -7,8 +7,8 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const ORIGIN = 'app://budget';
-const FILES = new Set(['index.html', 'manifest.json', 'icon.svg']);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const FILES = new Set(["index.html", "manifest.json", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable.png"]);
+const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const GUIDE = 'https://crowmade.app/budget/';
 
 // "standard" and "secure" give the page a fixed origin (where its data is kept) and the file-picker features used for sync.
