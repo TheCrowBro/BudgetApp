@@ -767,10 +767,10 @@ VIEWS.import = () => {
   const stmts = live(data.statements).sort((a, b) => (b.close || b.month).localeCompare(a.close || a.month));
   return `<h1>Import a statement</h1>
   ${p ? importPreview(p) : `<div class="grid g2">
-    <div class="card"><div class="drop" id="drop" data-act="pickFile">${icon('upload').replace('<svg', '<svg style="width:34px;height:34px;color:var(--brand)"')}<h2 style="margin:8px 0 4px">Drop your statement here or tap to choose</h2><div class="small muted">A Chase PDF statement, or the CSV or OFX/QFX download from any bank or card (Bank of America, Capital One, Citi, Amex, Discover, Wells Fargo, credit unions…)</div></div>
+    <div class="card"><div class="drop" id="drop" data-act="pickFile">${icon('upload').replace('<svg', '<svg style="width:34px;height:34px;color:var(--brand)"')}<h2 style="margin:8px 0 4px">Drop your statement here or tap to choose</h2><div class="small muted">A PDF statement, or the CSV or OFX/QFX download, from any major US bank or card: Chase, Bank of America, Wells Fargo, Citi, Capital One, Amex, Discover, U.S. Bank, PNC, Truist, TD, Apple Card, Ally, Schwab, USAA, Navy Federal, Barclays, Synchrony, credit unions…</div></div>
       <div class="help" style="margin-top:14px"><details><summary>How to get the file from your bank</summary><ol>
         <li><b>Any bank or card (most reliable):</b> sign in on the bank's website → the account → <i>Activity</i> or <i>Transactions</i> → <i>Download</i> or <i>Export</i> → choose <i>CSV</i> (or <i>OFX</i>, <i>QFX</i>, <i>Quicken</i>, <i>Microsoft Money</i>) and a date range.</li>
-        <li><b>Chase PDF:</b> chase.com → your card → <i>Statements</i> → open a month → download the PDF. Other banks' PDFs: use their CSV instead.</li>
+        <li><b>PDF statement:</b> the bank's website → <i>Statements</i> → open a month → download the PDF. Works for the monthly statements of the banks above; if one doesn't read, use the CSV.</li>
         <li>On Android you can choose the file from Downloads or Google Drive.</li></ol></details></div></div>
     <div class="card"><h2>Or paste the statement text</h2><div class="small muted" style="margin-bottom:8px">Open the PDF, select all (Ctrl+A), copy and paste here. Works for statements that list one purchase per line with its date and amount.</div>
       <textarea id="pasteTxt" placeholder="11/03  STARBUCKS STORE 12345 COLUMBUS OH   6.45"></textarea>
@@ -790,7 +790,7 @@ function importPreview(p) {
       <select class="catsel" data-chg="impCat" data-id="${i.id}">${catOptions(i.category)}</select><div class="amt ${i.amount < 0 ? 'credit' : ''}">${money(i.amount)}</div></div>`;
   }
   return `<div class="card">
-    <div class="row"><h2 style="margin:0">${esc(p.file)}</h2><span class="spacer"></span><button class="btn" data-act="impCancel">Cancel</button><button class="btn primary" data-act="impCommit" ${fresh.length ? '' : 'disabled'}>Import ${fresh.length} transaction${fresh.length === 1 ? '' : 's'}</button></div>
+    <div class="row"><h2 style="margin:0">${esc(p.file)}${p.bank ? ` <span style="font-size:12px;font-weight:600;vertical-align:middle;background:var(--brand2);color:var(--brand);border-radius:99px;padding:2px 9px;margin-left:6px">${esc(p.bank)}</span>` : ''}</h2><span class="spacer"></span><button class="btn" data-act="impCancel">Cancel</button><button class="btn primary" data-act="impCommit" ${fresh.length ? '' : 'disabled'}>Import ${fresh.length} transaction${fresh.length === 1 ? '' : 's'}</button></div>
     <div class="grid g4" style="margin-top:14px">
       <div class="stat"><div class="lbl">Statement month</div><div class="val" style="font-size:20px"><input type="month" value="${p.month}" data-chg="impMonth" style="font-size:16px"></div><div class="sub">${p.open ? p.open + ' → ' + p.close : p.close ? 'Closing ' + p.close : 'Closing date not found; check the month'}</div></div>
       <div class="stat"><div class="lbl">Total charges</div><div class="val">${money(charges)}</div><div class="sub">${p.items.filter(i => i.amount > 0).length} purchases</div></div>
@@ -1161,26 +1161,102 @@ const PDF = (() => {
 const fullYear = y => y < 100 ? 2000 + y : y;
 const validDate = (y, m, d) => m >= 1 && m <= 12 && d >= 1 && d <= new Date(y, m, 0).getDate();
 const mdy = s => { const [m, d, y] = s.split('/').map(Number), Y = fullYear(y); return validDate(Y, m, d) ? iso(Y, m, d) : null; };
+const MONTH_NO = {JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, SEPT: 9, OCT: 10, NOV: 11, DEC: 12};
+const MON_RE = 'Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?';
+const DATE_RE = `(?:\\d{1,2}\\/\\d{1,2}(?:\\/\\d{2,4})?|\\d{1,2}-\\d{1,2}(?:-\\d{2,4})?|(?:${MON_RE})\\.? ?\\d{1,2}(?:,? \\d{4})?)`;
+const AMT_RE = '(?:\\(\\s?\\$?\\s?[\\d,]*\\d\\.\\d{2}\\s?\\)|[-–]?\\s?\\$?\\s?[-–]?\\s?[\\d,]*\\d\\.\\d{2}(?:\\s?(?:CR|DR|-))?)';
+// "11/03", "11/03/26", "11-03", "Nov 3", "November 3, 2026" → [month, day, year or null]
+function dateParts(s) {
+  s = s.trim(); let m = /^(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?$/.exec(s); if (m) return [+m[1], +m[2], m[3] ? fullYear(+m[3]) : null];
+  m = new RegExp(`^(${MON_RE})\\.? ?(\\d{1,2})(?:,? (\\d{4}))?$`, 'i').exec(s); if (m) return [MONTH_NO[m[1].slice(0, 3).toUpperCase()] || MONTH_NO[m[1].slice(0, 4).toUpperCase()], +m[2], m[3] ? +m[3] : null];
+  return null;
+}
+const amtNeg = s => /^\(|\)$|^[-–]|[-–]\s?\$|\$\s?[-–]|(?:CR|-)$/i.test(s.trim());
+const amtVal = s => parseFloat(s.replace(/[^\d.]/g, ''));
+const SECTION_IN = /\b(?:payments?(?:,| and)? (?:other )?credits|payments and other credits|other credits|credits|deposits(?: and (?:other )?(?:additions|credits))?|deposits\/credits|electronic deposits|other deposits|additions|interest (?:paid|earned)|refunds)\b/i;
+const SECTION_OUT = /\b(?:purchases?(?: and (?:other )?(?:charges|debits|adjustments))?|purchases,? (?:balance transfers|cash)|new charges|charges|withdrawals(?: and (?:other )?(?:subtractions|debits))?|withdrawals\/debits|other subtractions|other withdrawals|checks(?: paid| cleared)?|card (?:purchases|transactions)|atm (?:and debit card )?(?:withdrawals|transactions)|debit card (?:purchases|transactions)|electronic (?:withdrawals|payments)|other debits|debits|fees(?: charged)?|service fees|interest charged)\b/i;
+const SECTION_ANY = /^(?:transactions|account activity|transaction (?:detail|history)|activity)\b/i;   // both kinds mixed: the signs decide
+const SECTION_SKIP = /^(?:daily (?:ending )?balance|balance summary|ending daily balance|interest charge calculation|year-to-date|totals? year-to-date|your annual percentage rate)/i;
+const IN_WORDS = /\b(?:DIRECT DEP(?:OSIT)?|PAYROLL|DEPOSIT|INTEREST (?:PAID|EARNED|PAYMENT)|REFUND|REVERSAL|CASHBACK REDEMPTION|ZELLE (?:PAYMENT )?FROM|TRANSFER FROM|ONLINE TRANSFER FROM|MOBILE DEPOSIT)\b/i;
+const BANKS = [['Chase', /\bCHASE\b|JPMORGAN/i], ['Bank of America', /BANK OF AMERICA|BANKOFAMERICA/i], ['Wells Fargo', /WELLS ?FARGO/i], ['Citi', /\bCITI(?:BANK|CARDS?|GROUP)?\b/i], ['Capital One', /CAPITAL ?ONE/i],
+  ['American Express', /AMERICAN EXPRESS|\bAMEX\b/i], ['Discover', /\bDISCOVER\b/i], ['U.S. Bank', /U\.?S\.? BANK\b|USBANK/i], ['PNC', /\bPNC\b/i], ['Truist', /\bTRUIST\b/i], ['TD Bank', /\bTD BANK\b/i],
+  ['Apple Card', /APPLE CARD|GOLDMAN SACHS/i], ['Navy Federal', /NAVY FEDERAL/i], ['USAA', /\bUSAA\b/i], ['Ally', /\bALLY BANK\b/i], ['Fifth Third', /FIFTH THIRD/i], ['Citizens', /CITIZENS BANK|CITIZENS FINANCIAL/i],
+  ['KeyBank', /KEYBANK|KEY BANK/i], ['Huntington', /\bHUNTINGTON\b/i], ['Barclays', /\bBARCLAYS\b/i], ['Synchrony', /\bSYNCHRONY\b/i], ['Charles Schwab', /\bSCHWAB\b/i], ['SoFi', /\bSOFI\b/i], ['Regions', /\bREGIONS BANK\b/i], ['M&T', /\bM&T BANK\b/i], ['BMO', /\bBMO\b/i], ['Marcus', /\bMARCUS\b/i]];
+// The bank named earliest in the statement (later mentions are usually payees, e.g. "CHASE CREDIT CRD AUTOPAY")
+const whichBank = text => BANKS.map(([n, re]) => [n, text.search(re)]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1])[0]?.[0] || '';
+function statementDates(all) {
+  const D = `(\\d{1,2}\\/\\d{1,2}\\/\\d{2,4}|(?:${MON_RE})\\.? \\d{1,2},? \\d{4})`, toISO = s => { const p = dateParts(s.replace(/\s+/g, ' ')); return p && p[2] && validDate(p[2], p[0], p[1]) ? iso(p[2], p[0], p[1]) : null; };
+  const D0 = `(\\d{1,2}\\/\\d{1,2}\\/\\d{2,4}|(?:${MON_RE})\\.? \\d{1,2}(?:,? \\d{4})?)`;
+  let o = new RegExp(`Open(?:ing)?\\s*Date\\s*:?\\s*${D}[\\s\\S]{0,40}?Clos(?:e|ing)\\s*Date\\s*:?\\s*${D}`, 'i').exec(all);
+  if (o) { const a = toISO(o[1]), b = toISO(o[2]); if (a && b && a <= b) return {open: a, close: b}; }
+  o = new RegExp(`${D0}\\s*(?:-|–|—|to|through|thru)\\s*${D}`, 'i').exec(all);
+  if (o && !/\d{4}$/.test(o[1])) { const b = toISO(o[2]), p = dateParts(o[1].replace(/\s+/g, ' ')); if (b && p) { const y = p[0] > +b.slice(5, 7) ? +b.slice(0, 4) - 1 : +b.slice(0, 4); if (validDate(y, p[0], p[1])) return {open: iso(y, p[0], p[1]), close: b}; } }
+  let m = new RegExp(`(?:Opening\\s*\\/\\s*Closing\\s*Date|Statement\\s*Period|Billing\\s*(?:Period|Cycle)|Statement\\s*(?:dates?|from)|for|Period(?:\\s*Covered)?|Activity\\s*from)\\s*:?\\s*${D}\\s*(?:-|–|to|through|thru)\\s*${D}`, 'i').exec(all);
+  if (!m) m = new RegExp(`${D}\\s*(?:-|–|—|to|through|thru)\\s*${D}`, 'i').exec(all);
+  if (m) { const a = toISO(m[1]), b = toISO(m[2]); if (a && b && a <= b && daysBetween(a, b) < 70) return {open: a, close: b}; }
+  m = new RegExp(`(?:Statement|Closing|Statement\\s*Closing)\\s*Date\\s*:?\\s*${D}`, 'i').exec(all);
+  if (m) return {open: null, close: toISO(m[1])};
+  const top = all.split('\n').slice(0, 12).map(x => x.trim()).find(x => new RegExp(`^(?:${MON_RE}) \\d{1,2}, \\d{4}$`, 'i').test(x));   // a statement dated at the top
+  return {open: null, close: top ? toISO(top) : null};
+}
 function parseStatementText(lines) {
-  const all = lines.join('\n');
-  let open = null, close = null;
-  const oc = all.match(/Opening\s*\/\s*Closing\s*Date\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{2,4})\s*[-–]\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i);
-  if (oc) { open = mdy(oc[1]); close = mdy(oc[2]); }
-  else { const sd = all.match(/(?:Statement|Closing)\s*Date\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i); if (sd) close = mdy(sd[1]); }
-  const nb = all.match(/New\s+Balance\s*:?\s*\$?\s*(-?[\d,]+\.\d{2})/i);
+  const all = lines.join('\n'), {open, close} = statementDates(all);
+  const nb = new RegExp(`(?:New|Ending|Closing|Statement)\\s+Balance(?:\\s+on\\s+${DATE_RE})?\\s*:?\\s*(${AMT_RE})`, 'i').exec(all);
+  const bb = new RegExp(`(?:Beginning|Opening|Starting|Previous)\\s+Balance(?:\\s+on\\s+${DATE_RE})?\\s*:?\\s*(${AMT_RE})`, 'i').exec(all);
   const ref = close || todayISO(), ry = +ref.slice(0, 4), rm = +ref.slice(5, 7);
-  const re = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+(.+?)\s+(-\s?\$?\s?[\d,]*\d\.\d{2}|\$?\s?-?[\d,]*\d\.\d{2})-?$/;
-  const items = [];
+  const txRe = new RegExp(`^(${DATE_RE})\\*?\\s+(?:(${DATE_RE})\\*?\\s+)?(.+?)\\s+(${AMT_RE})(?:\\s+(${AMT_RE}))?(?:\\s+(${AMT_RE}))?\\s*$`, 'i');
+  const checkRe = new RegExp(`(?:^|\\s)(\\d{3,6})\\s*\\*?\\s+(${DATE_RE})\\s+(?:\\d{6,}\\s+)?(${AMT_RE})(?=\\s|$)`, 'gi');
+  const head = all.slice(0, 3000), isBank = /\b(?:checking|savings|spending account|money market|daily balance|deposits)\b/i.test(head) && !/minimum payment|credit limit|\bcard\b/i.test(head);
+  const altRe = new RegExp(`^(${DATE_RE})\\s+(${AMT_RE})\\s+(.*[A-Za-z].*)$`, 'i');   // PNC: date, amount, description
+  const items = []; let sec = 0, bal = bb ? (amtNeg(bb[1]) ? -1 : 1) * amtVal(bb[1]) : null;
+  const toDate = s => { const p = dateParts(s); if (!p) return null; const [mo, dy] = p, yr = p[2] || (mo > rm ? ry - 1 : ry); return validDate(yr, mo, dy) ? iso(yr, mo, dy) : null; };
   for (const raw of lines) {
-    const ln = raw.replace(/\s+/g, ' ').trim(); const m = re.exec(ln); if (!m) continue;
-    let desc = m[4].replace(/^\d{1,2}\/\d{1,2}(\/\d{2,4})?\s+/, '').trim();
-    if (!desc || /^(Opening\/Closing|Opening Balance|Closing Balance|Closing Date|Payment Due|New Balance|Previous Balance|Minimum Payment|Statement (Date|Balance|Period)|Total (fees|interest|payments|purchases|charges|credits|balance)|Fees Charged|Interest Charged)/i.test(desc) || /^[\d\s.,$%-]+$/.test(desc)) continue;
-    let amt = parseFloat(m[5].replace(/[\s$,]/g, '')); if (/\d-$/.test(ln)) amt = -Math.abs(amt);
-    const mo = +m[1], dy = +m[2], yr = m[3] ? fullYear(+m[3]) : (mo > rm ? ry - 1 : ry);
-    if (!isFinite(amt) || !amt || !validDate(yr, mo, dy)) continue;
-    items.push({date: iso(yr, mo, dy), rawDesc: desc, amount: amt});
+    const cols = raw.trim(), ln = cols.replace(/\s+/g, ' ');
+    if (!ln) continue;
+    let m = txRe.exec(ln);
+    if (!m) { const a = altRe.exec(ln); if (a && !new RegExp(`${AMT_RE}\\s*$`, 'i').test(a[3])) m = [ln, a[1], null, a[3], a[2]]; }
+    if (!m) {
+      const hasAmt = new RegExp(AMT_RE).test(ln), isIn = SECTION_IN.test(ln), isOut = SECTION_OUT.test(ln);
+      if (!hasAmt && !/^(?:total|subtotal)\b/i.test(ln) && ln.split(' ').length <= 8) {
+        if (SECTION_SKIP.test(ln)) sec = 'skip'; else if (SECTION_ANY.test(ln)) sec = 0; else if (isIn && !isOut) sec = -1; else if (isOut && !isIn) sec = 1;
+      }
+      if (/^checks?\b/i.test(ln)) sec = 'checks';
+      // check lists: "1234  11/05  150.00   1235 *  11/09  80.00"
+      if (/^\d{3,6}\s*\*?\s+\S+\s+\S/.test(ln) && sec !== 'skip') { checkRe.lastIndex = 0; let c; while ((c = checkRe.exec(ln))) { const d = toDate(c[2]); if (d) items.push({date: d, rawDesc: 'Check ' + c[1], amount: amtVal(c[3])}); } }
+      continue;
+    }
+    if (sec === 'skip') continue;
+    // Use the PDF's column gaps (3+ spaces) to drop reference / account-number / Daily Cash columns around the description
+    const segs = cols.replace(new RegExp(`^${DATE_RE}\\*?\\s+(?:${DATE_RE}\\*?\\s+)?`, 'i'), '').split(/\s{3,}/).map(x => x.trim()).filter(Boolean);
+    while (segs.length && new RegExp(`^(?:${AMT_RE}\\s*)+$`, 'i').test(segs[segs.length - 1])) segs.pop();
+    let desc = (segs.filter(x => !/^\d{4,}$/.test(x) && !/^(?=.*\d)[A-Z0-9]{12,}$/.test(x) && !/^\d+(?:\.\d+)?%$/.test(x)).join(' ') || m[3])
+      .replace(new RegExp(`(?:\\s+${AMT_RE})+$`, 'i'), '').replace(/\s+\d+(?:\.\d+)?%$/, '').trim();
+    if (/^\d{3,6}$/.test(desc)) desc = 'Check ' + desc;                              // "11/09  1234  150.00" in a checks list
+    desc = desc.replace(/^(?:\d{6,}|(?=[A-Z0-9]*\d{5})[A-Z0-9]{10,})\s+/, '');      // a reference number before the description
+    desc = desc.replace(new RegExp(`^${AMT_RE}\\s+(?=.*[A-Za-z])`, 'i'), '').replace(/\s+\d{7,}$/, '');   // PNC's amount before it; a reference number after it
+    if (!desc || /^(Opening\/Closing|Opening Balance|Closing Balance|Closing Date|Payment Due|New Balance|Previous Balance|Beginning Balance|Ending Balance|Minimum Payment|Statement (Date|Balance|Period)|Total|Subtotal|Fees Charged|Interest Charged|Balance|Daily Balance)/i.test(desc) || /^[\d\s.,$%-]+$/.test(desc)) continue;
+    const amts = [m[4], m[5], m[6]].filter(Boolean);
+    let pick = 0;
+    if (amts.length >= 2 && /\d%\s*$/.test(m[3])) pick = amts.length - 1;          // Apple Card: Daily Cash % and $ before the amount
+    let s = amts[pick], neg = amtNeg(s), v = amtVal(s);
+    if (!isFinite(v) || !v) continue;
+    let amount;
+    if (amts.length >= 2 && pick === 0) {                                          // amount, then running balance
+      const nb2 = (amtNeg(amts[amts.length - 1]) ? -1 : 1) * amtVal(amts[amts.length - 1]);
+      if (bal != null && Math.abs(bal - v - nb2) < .015) amount = v; else if (bal != null && Math.abs(bal + v - nb2) < .015) amount = -v;
+      bal = nb2;
+    }
+    if (amount == null) {
+      // A section heading decides; otherwise the sign: on a bank statement "-" is money out, on a card it's a credit
+      amount = sec === -1 ? -v : sec === 1 || sec === 'checks' ? v : neg ? (isBank ? v : -v) : isBank && IN_WORDS.test(desc) ? -v : v;
+      if (bal != null && amts.length === 1) bal -= amount;
+    }
+    const d1 = toDate(m[1]), d2 = m[2] ? toDate(m[2]) : null, d = d1 && d2 ? (d1 < d2 ? d1 : d2) : d1;   // the transaction date is the earlier one
+    if (!d) continue;
+    items.push({date: d, rawDesc: desc, amount});
   }
-  return {open, close, newBalance: nb ? parseFloat(nb[1].replace(/,/g, '')) : null, items};
+  const nbv = nb ? (amtNeg(nb[1]) ? -1 : 1) * amtVal(nb[1]) : null;
+  return {open, close, newBalance: nbv, items, bank: whichBank(all.slice(0, 4000))};
 }
 function parseCSV(text) {
   const rows = []; let row = [], f = '', q = false;
@@ -1190,30 +1266,69 @@ function parseCSV(text) {
   if (f || row.length) { row.push(f); rows.push(row); }
   return rows.filter(r => r.some(x => x.trim()));
 }
+// "$1,234.56", "-12.00", "(12.00)", "12.00-", "12.00 CR" → number (NaN when empty)
+const money$ = x => { const s = String(x ?? '').trim(); if (!/\d/.test(s)) return NaN; const v = parseFloat(s.replace(/[^\d.]/g, ''));
+  return isFinite(v) ? (/^\(.*\)$|^[-–]|[-–]\s?\$|\$\s?[-–]|[-–]$|\bCR$/i.test(s) ? -v : v) : NaN; };
+function csvDate(x) {
+  const s = String(x || '').trim(); let m;
+  if ((m = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})\b/.exec(s))) { const Y = fullYear(+m[3]); return validDate(Y, +m[1], +m[2]) ? iso(Y, +m[1], +m[2]) : null; }
+  if ((m = /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})\b/.exec(s))) return validDate(+m[1], +m[2], +m[3]) ? iso(+m[1], +m[2], +m[3]) : null;
+  if ((m = new RegExp(`^(${MON_RE})\\.? (\\d{1,2}),? (\\d{4})`, 'i').exec(s))) { const mo = MONTH_NO[m[1].slice(0, 3).toUpperCase()]; return validDate(+m[3], mo, +m[2]) ? iso(+m[3], mo, +m[2]) : null; }
+  if ((m = new RegExp(`^(\\d{1,2})[ -](${MON_RE})[ -](\\d{2,4})`, 'i').exec(s))) { const mo = MONTH_NO[m[2].slice(0, 3).toUpperCase()], Y = fullYear(+m[3]); return validDate(Y, mo, +m[1]) ? iso(Y, mo, +m[1]) : null; }
+  return null;
+}
+const OUT_TYPE = /^(?:debit|dr|sale|purchase|withdrawal|payment sent|fee|check|atm|pos|ach_debit|debit_card|bill_pay|adjustment debit)\b/i, IN_TYPE = /^(?:credit|cr|payment|deposit|return|refund|ach_credit|dep|interest|transfer in|cashback|reversal)\b/i;
+// Which bank a CSV came from, by its column names (shown in the import preview)
+const CSV_BANKS = [['Chase', /^(?:card,)?transaction date,post date,description,category,type,amount,memo|^details,posting date,description,amount,type,balance/],
+  ['Bank of America', /^date,description,amount,running bal|^posted date,reference number,payee,address,amount|summary amt/], ['Citi', /^status,date,description,debit,credit/],
+  ['Capital One', /^transaction date,posted date,card no\.|^account number,transaction description,transaction date,transaction type,transaction amount/],
+  ['American Express', /^date,description,card member,account #|appears on your statement as/], ['Discover', /^trans\. date,post date,description,amount,category/],
+  ['Apple Card', /clearing date.*merchant.*amount \(usd\)/], ['U.S. Bank', /^date,transaction,name,memo,amount/], ['Ally Bank', /^date,time,amount,type,description/],
+  ['Charles Schwab', /checknumber,description,withdrawal,deposit,runningbalance/], ['USAA', /^date,description,original description,category,amount,status/],
+  ['Navy Federal', /credit debit indicator,type,type group/], ['PNC', /^date,description,withdrawals,deposits,balance\b/], ['Truist', /^posted date,transaction date,transaction type,check\/serial #/],
+  ['TD Bank', /bank rtn,account number/], ['Barclays', /^barclays/m], ['Synchrony', /^transaction date,posting date,reference number,description,amount\s*$/m]];
+function csvBank(text) { const top = text.slice(0, 1500).toLowerCase().replace(/"/g, '').replace(/, +/g, ','); const b = CSV_BANKS.find(([, re]) => re.test(top)); return b ? b[0] : null; }
 function parseCSVStatement(text) {
-  let rows = parseCSV(text.replace(/^\uFEFF/, '')); if (rows.length < 1) throw new Error('The CSV file is empty');
-  const dateRe = /^(\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2})/;
-  if (dateRe.test((rows[0][0] || '').trim()) && rows[0].length >= 3) {   // no header row: guess the columns from the values
+  let rows = parseCSV(text.replace(/^﻿/, '')); if (rows.length < 1) throw new Error('The CSV file is empty');
+  if (csvDate(rows[0][0]) && rows[0].length >= 3) {   // no header row (Wells Fargo): guess the columns from the values
     const r0 = rows[0], ai = r0.findIndex((x, i) => i && /^-?\$?[\d,]+\.\d{2}$/.test(x.trim())), di = r0.map((x, i) => [x.trim().length, i]).filter(([, i]) => i !== 0 && i !== ai).sort((a, b) => b[0] - a[0])[0]?.[1];
     if (ai < 0 || di == null) throw new Error('Could not find the date, description and amount in this CSV');
     rows = [r0.map((_, i) => i === 0 ? 'date' : i === ai ? 'amount' : i === di ? 'description' : 'x' + i), ...rows];
-  } else { const hi = rows.slice(0, 12).findIndex(r => r.some(x => /date/i.test(x)) && r.some(x => /amount|debit|withdrawal/i.test(x))); if (hi > 0) rows = rows.slice(hi); }
+  } else {   // skip summary lines above the header (Bank of America checking, Barclays…)
+    const hi = rows.slice(0, 15).findIndex(r => r.some(x => /date/i.test(x)) && r.some(x => /amount|debit|withdrawal|credit|deposit/i.test(x)) && r.some(x => /desc|payee|merchant|name|memo|details|transaction|narrative/i.test(x)));
+    if (hi > 0) rows = rows.slice(hi);
+  }
   if (rows.length < 2) throw new Error('No transactions in this CSV');
-  const h = rows[0].map(x => x.trim().toLowerCase());
-  const col = (...res) => { for (const r of res) { const i = h.findIndex(x => r.test(x)); if (i >= 0) return i; } return -1; };
-  const cd = col(/^transaction date$/, /^trans\.? date$/, /^date$/, /posting date/, /post date/, /date/), cdesc = col(/^description$/, /merchant/, /payee/, /description/, /^name$/, /memo/, /details/), camt = col(/^amount$/, /amount/),
-        cdeb = col(/^debit/, /withdrawal/, /money out/), ccred = col(/^credit/, /deposit/, /money in/), ccat = col(/^category$/), ctype = col(/^type$/);
+  const h = rows[0].map(x => x.trim().toLowerCase().replace(/\s+/g, ' '));
+  const col = (...res) => { for (const r of res) { const i = h.findIndex(x => r.test(x) && !/indicator|balance|currency|exchange|instructed|reward|cash back|points/.test(x)); if (i >= 0) return i; } return -1; };
+  const cd = col(/^transaction date$/, /^trans(?:action)?\.? ?date$/, /^date$/, /^date posted$/, /^posted (?:transactions )?date$/, /^posting date$/, /^post(?:ed)? date$/, /date/),
+        cdesc = col(/^description$/, /^transaction description$/, /^payee$/, /^merchant(?: name)?$/, /^name$/, /description/, /payee/, /merchant/, /^memo$/, /narrative/, /^details$/),
+        camt = col(/^amount$/, /^amount \(usd\)$/, /^transaction amount$/, /^amount\b/, /\bamount$/),
+        cdeb = col(/^debits?$/, /^debit amount$/, /^withdrawals?$/, /^withdrawal amount$/, /^amount debit$/, /^money out$/, /^debit\b/, /withdrawal/),
+        ccred = col(/^credits?$/, /^credit amount$/, /^deposits?$/, /^deposit amount$/, /^amount credit$/, /^money in$/, /^credit\b/, /deposit/),
+        ccat = col(/^category$/, /^transaction category$/, /^category name$/, /categor/),
+        ctype = col(/^type$/, /^transaction type$/, /^details$/, /^transaction$/, /^dr\/cr$/, /^debit\/credit$/),
+        cind = h.findIndex(x => /credit debit indicator|debit\/credit|dr\/cr/.test(x)), cst = col(/^status$/, /^transaction status$/);
   if (cd < 0 || cdesc < 0 || (camt < 0 && cdeb < 0)) throw new Error('Could not find Date / Description / Amount columns in this CSV');
   let items = rows.slice(1).map(r => {
-    const ds = (r[cd] || '').trim(); let date;
-    if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(ds)) date = mdy(ds); else if (/^\d{4}-\d{2}-\d{2}/.test(ds) && validDate(+ds.slice(0, 4), +ds.slice(5, 7), +ds.slice(8, 10))) date = ds.slice(0, 10); if (!date) return null;
-    let amt = camt >= 0 ? parseFloat((r[camt] || '').replace(/[$,\s]/g, '')) : (parseFloat((r[cdeb] || '0').replace(/[$,\s]/g, '')) || 0) - (parseFloat((r[ccred] || '0').replace(/[$,\s]/g, '')) || 0);
+    const date = csvDate(r[cd]); if (!date) return null;
+    if (cst >= 0 && /pending|authori[sz]ed|scheduled/i.test(r[cst] || '')) return null;      // pending lines come back later, posted
+    const deb = cdeb >= 0 ? money$(r[cdeb]) : NaN, cre = ccred >= 0 ? money$(r[ccred]) : NaN, am = camt >= 0 ? money$(r[camt]) : NaN;
+    let amt = isFinite(am) && (cdeb < 0 || (!isFinite(deb) && !isFinite(cre))) ? am : (isFinite(deb) ? Math.abs(deb) : 0) - (isFinite(cre) ? Math.abs(cre) : 0), fixed = !isFinite(am) || cdeb >= 0;
+    const type = ((cind >= 0 ? r[cind] : '') || (ctype >= 0 ? r[ctype] : '') || '').trim().toLowerCase();
     if (!isFinite(amt) || !amt) return null;
-    return {date, rawDesc: (r[cdesc] || '').trim(), amount: amt, hint: ccat >= 0 ? r[ccat] : '', type: ctype >= 0 ? (r[ctype] || '').toLowerCase() : ''};
-  }).filter(Boolean);
-  // Chase card CSVs show purchases as negative: flip so purchases are positive
-  if (camt >= 0) { let sales = items.filter(i => i.type === 'sale'); if (!sales.length) sales = items.filter(i => !/PAYMENT|DEPOSIT|TRANSFER|PAYROLL|REFUND|RETURN/i.test(i.rawDesc)); if (sales.length && sales.filter(i => i.amount < 0).length > sales.length / 2) items.forEach(i => i.amount = -i.amount); }
-  return {open: null, close: null, newBalance: null, items};
+    return {date, rawDesc: (r[cdesc] || '').trim(), amount: amt, hint: ccat >= 0 ? (r[ccat] || '').trim() : '', type, fixed};
+  }).filter(i => i && i.rawDesc);
+  // Signs: separate debit/credit columns are already "money out = positive". A single Amount column varies by bank:
+  // unsigned amounts with a debit/credit type column take the type's sign; otherwise flip when most purchases are negative.
+  const single = items.filter(i => !i.fixed);
+  if (single.length) {
+    if (single.every(i => i.amount > 0) && single.some(i => IN_TYPE.test(i.type)) && single.some(i => OUT_TYPE.test(i.type))) single.forEach(i => { if (IN_TYPE.test(i.type)) i.amount = -i.amount; });
+    else { let sales = single.filter(i => /^(?:sale|purchase|debit)$/.test(i.type)); if (!sales.length) sales = single.filter(i => !/PAYMENT|DEPOSIT|TRANSFER|PAYROLL|REFUND|RETURN|CREDIT|INTEREST|ZELLE FROM/i.test(i.rawDesc) && !/paycheck|income|payment|transfer|deposit|refund|credit/i.test(i.hint));
+      if (sales.length && sales.filter(i => i.amount < 0).length > sales.length / 2) single.forEach(i => i.amount = -i.amount); }
+  }
+  items.forEach(i => { delete i.fixed; });
+  return {open: null, close: null, newBalance: null, items, bank: csvBank(text) || (rows[0][0] === 'date' && rows[0][1] === 'amount' ? 'Wells Fargo' : null)};
 }
 async function readFile(file) {
   const name = file.name, buf = new Uint8Array(await file.arrayBuffer());
@@ -1246,7 +1361,7 @@ function prepareImport(parsed, file, warn) {
   const c = {}; items.forEach(i => c[i.date.slice(0, 7)] = (c[i.date.slice(0, 7)] || 0) + 1);
   const month = Object.entries(c).sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0]?.[0] || (parsed.close ? parsed.close.slice(0, 7) : thisMonth());
   const acct = live(data.accounts).find(a => a.lastFile && a.lastFile === fileKind(file)) || null;
-  ui.imp = {file, items, month, open: parsed.open, close: parsed.close, newBalance: parsed.newBalance, person: 'Joint', warn, account: acct ? acct.id : ''};
+  ui.imp = {file, items, month, open: parsed.open, close: parsed.close, newBalance: parsed.newBalance, bank: parsed.bank || null, person: 'Joint', warn, account: acct ? acct.id : ''};
   render();
 }
 function commitImport() {

@@ -32,10 +32,14 @@ Where it works:
 - **Phones, Firefox and Safari**: these can't keep a file open, so use **Open budget file**, make your changes, then **Save budget file**.
 
 ## Importing statements
-- **Any bank or card, CSV** (most reliable): on the bank's website, open the account's activity and choose Download/Export → CSV. Works with
-  Chase, Bank of America, Capital One, Citi, Amex, Discover, Wells Fargo (even its header-less CSV) and most credit unions.
+- **CSV** (most reliable): on the bank's website, open the account's activity and choose Download/Export → CSV. The app recognises the
+  layouts of Chase, Bank of America, Wells Fargo (even its header-less CSV), Citi, Capital One and Capital One 360, American Express,
+  Discover, Apple Card, U.S. Bank, PNC, Truist, TD Bank, Ally, Charles Schwab, USAA, Navy Federal, Barclays and Synchrony, and reads most
+  credit unions' CSVs too. It handles separate debit/credit columns, "Debit"/"Credit" type columns, either sign convention, $ and (12.00)
+  amounts, summary lines above the table, and skips pending lines.
 - **OFX / QFX** (the Quicken / Microsoft Money download most banks offer).
-- **Chase PDF**: the monthly statement from chase.com → Statements.
+- **PDF statements**: the monthly card or checking statement from the same banks. It finds the statement dates, the balance, and which
+  lines are money in or out.
 - **Paste**: open a PDF, press Ctrl+A, copy, and paste into the Import screen.
 If you import the same statement twice, the duplicate transactions are skipped. If the statement shows a balance, the app can update one of your
 accounts with it.
