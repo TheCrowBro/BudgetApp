@@ -141,7 +141,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--brand)}
 <button class="fab" data-act="addTx" title="Add a purchase" aria-label="Add a purchase">+</button>
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast"></div>
-<input type="file" id="fileIn" accept=".pdf,.csv,.txt,application/pdf,text/csv" hidden>
+<input type="file" id="fileIn" accept=".pdf,.csv,.txt,.ofx,.qfx,application/pdf,text/csv" multiple hidden>
 <input type="file" id="jsonIn" accept=".json,application/json" hidden>
 
 <script>
@@ -348,7 +348,8 @@ function defaultMonth() {
   const ms = liveTx().map(t => t.date.slice(0, 7)).sort();
   return ms.length ? ms[ms.length - 1] : thisMonth();
 }
-const monthSelect = (val, act, withAll) => `<select data-chg="${act}" aria-label="Month">${withAll ? `<option value="">All months</option>` : ''}${[...new Set([...dataMonths(), ...(val ? [val] : [])])].sort().reverse().map(m => `<option value="${m}" ${m === val ? 'selected' : ''}>${monthLabel(m)}</option>`).join('')}</select>`;
+const monthSelect = (val, act, withAll) => { const ms = [...new Set([...dataMonths(), ...(val ? [val] : [])])].sort().reverse(), ys = [...new Set(ms.map(m => m.slice(0, 4)))];
+  return `<select data-chg="${act}" aria-label="Month">${withAll ? `<option value="">All months</option>` : ''}${ys.map(y => `<optgroup label="${y}">${ms.filter(m => m.startsWith(y)).map(m => `<option value="${m}" ${m === val ? 'selected' : ''}>${monthLabel(m)}</option>`).join('')}</optgroup>`).join('')}</select>`; };
 const catOptions = sel => CAT_NAMES.map(c => `<option ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join('');
 const personOptions = sel => people().map(p => `<option ${p === sel ? 'selected' : ''}>${esc(p)}</option>`).join('');
 
@@ -372,11 +373,11 @@ VIEWS.home = () => {
   const ppl = people().map(p => [p, sum(txs.filter(t => (t.person || 'Joint') === p), t => t.amount)]).filter(x => x[1]);
   const biggest = purchases.slice().sort((a, b) => b.amount - a.amount)[0];
   return `
-  ${checkinCard()}${safeCard()}${paceCard()}${upcomingStrip()}${risesCard()}${funCard()}
+  ${checkinCard()}${lastYearCard()}${safeCard()}${paceCard()}${upcomingStrip()}${aheadCard()}${risesCard()}${funCard()}
   <div class="row" style="margin-bottom:14px"><h1 style="margin:0">${monthLabel(m)}</h1><span class="spacer"></span>${monthSelect(m, 'month')}</div>
   <div class="grid g4">
     <div class="card stat"><div class="lbl">Household income</div><div class="val">${money0(inc)}</div><div class="sub">${data.settings.people.map(p => esc(p) + ' ' + money0(incomeFor(m, p))).join(' · ')}</div></div>
-    <div class="card stat"><div class="lbl">Spending</div><div class="val">${money0(sp)}</div><div class="sub">${delta === null ? 'No prior month' : `<span class="${delta > 0 ? 'neg' : 'pos'}">${delta > 0 ? '▲' : '▼'} ${Math.abs(delta).toFixed(0)}%</span> vs ${monthLabel(addMonths(m, -1))}`}</div></div>
+    <div class="card stat"><div class="lbl">Spending</div><div class="val">${money0(sp)}</div><div class="sub">${delta === null ? 'No prior month' : `<span class="${delta > 0 ? 'neg' : 'pos'}">${delta > 0 ? '▲' : '▼'} ${Math.abs(delta).toFixed(0)}%</span> vs ${monthLabel(addMonths(m, -1))}`}${(ly => ly ? `<div class="small faint">${money0(ly)} in ${monthLabel(addMonths(m, -12))}</div>` : '')(spendTotal(addMonths(m, -12)))}</div></div>
     <div class="card stat"><div class="lbl">Left over</div><div class="val ${net >= 0 ? 'pos' : 'neg'}">${money0(net)}</div><div class="sub">${inc ? `Savings rate ${(net / inc * 100).toFixed(0)}%` : 'Add income on the Income tab'}</div></div>
     <div class="card stat"><div class="lbl">Purchases</div><div class="val">${purchases.length}</div><div class="sub">Avg ${money(purchases.length ? sum(purchases, t => t.amount) / purchases.length : 0)}${biggest ? ` · Largest ${money0(biggest.amount)}` : ''}</div></div>
   </div>
@@ -465,13 +466,20 @@ function renderTxList() {
   const spent = sum(all.filter(t => t.category !== 'Payment' && t.amount > 0), t => t.amount), credits = sum(all.filter(t => t.amount < 0), t => t.amount);
   $('#txSum').innerHTML = `${all.length} transactions · <b>${money(spent)}</b> spent${credits ? ` · ${money(-credits)} payments & credits` : ''}`;
   if (!all.length) { $('#txList').innerHTML = `<div class="empty">No transactions match. Import a statement or add one with the + button.</div>`; return; }
-  let html = '', day = '';
-  const dayTot = {}; for (const t of list) if (t.category !== 'Payment') dayTot[t.date] = (dayTot[t.date] || 0) + t.amount;
-  for (const t of list) {
-    if (t.date !== day) { day = t.date; html += `<div class="tx-day"><span>${dateLabel(day)}</span><span>${money(dayTot[day] || 0)}</span></div>`; }
-    html += txRow(t);
+  const f = ui.tx, Y = thisMonth().slice(0, 4), fold = !f.month && !f.stmt && !f.q.trim() && all.some(t => t.date.slice(0, 4) < Y);
+  const rows = ts => { let html = '', day = ''; const dayTot = {}; for (const t of ts) if (t.category !== 'Payment') dayTot[t.date] = (dayTot[t.date] || 0) + t.amount;
+    for (const t of ts) { if (t.date !== day) { day = t.date; html += `<div class="tx-day"><span>${dateLabel(day)}</span><span>${money(dayTot[day] || 0)}</span></div>`; } html += txRow(t); } return html; };
+  if (!fold) { $('#txList').innerHTML = rows(list) + (all.length > list.length ? `<div class="empty"><button class="btn" data-act="more">Show more (${all.length - list.length} left)</button></div>` : ''); return; }
+  // "All months" with earlier years: this year in full, each earlier year condensed to one line that opens on a tap
+  const cur = all.filter(t => t.date.slice(0, 4) >= Y), open = f.openYears || (f.openYears = {});
+  let html = cur.length ? rows(cur.slice(0, f.limit)) + (cur.length > f.limit ? `<div class="empty"><button class="btn" data-act="more">Show more (${cur.length - f.limit} left)</button></div>` : '') : `<div class="empty">Nothing in ${Y} yet. Earlier years are below.</div>`;
+  for (const y of [...new Set(all.map(t => t.date.slice(0, 4)))].filter(y => y < Y).sort().reverse()) {
+    const ts = all.filter(t => t.date.startsWith(y)), sp = sum(ts.filter(t => isSpend(t)), t => t.amount), top = byCat(ts.filter(t => isSpend(t))).slice(0, 3);
+    html += `<div class="card" style="margin-top:14px;background:var(--chip);box-shadow:none"><div class="row"><div><b style="font-size:17px">${y}</b> <span class="muted small">${ts.length} transactions · ${money0(sp)} spent</span>
+      <div class="small faint">${top.map(([c, v]) => `${esc(c)} ${money0(v)}`).join(' · ')}</div></div><span class="spacer"></span>
+      <button class="btn sm" data-act="yearSummary" data-y="${y}">Year summary</button><button class="btn sm" data-act="txYear" data-y="${y}">${open[y] ? 'Hide' : 'Show'} transactions</button></div>
+      ${open[y] ? `<div style="margin-top:8px">${rows(ts.slice(0, f.limit))}${ts.length > f.limit ? `<div class="empty"><button class="btn" data-act="more">Show more (${ts.length - f.limit} left)</button></div>` : ''}</div>` : ''}</div>`;
   }
-  if (all.length > list.length) html += `<div class="empty"><button class="btn" data-act="more">Show more (${all.length - list.length} left)</button></div>`;
   $('#txList').innerHTML = html;
 }
 function txRow(t, compact) {
@@ -766,8 +774,8 @@ VIEWS.import = () => {
   const p = ui.imp;
   const stmts = live(data.statements).sort((a, b) => (b.close || b.month).localeCompare(a.close || a.month));
   return `<h1>Import a statement</h1>
-  ${p ? importPreview(p) : `<div class="grid g2">
-    <div class="card"><div class="drop" id="drop" data-act="pickFile">${icon('upload').replace('<svg', '<svg style="width:34px;height:34px;color:var(--brand)"')}<h2 style="margin:8px 0 4px">Drop your statement here or tap to choose</h2><div class="small muted">A PDF statement, or the CSV or OFX/QFX download, from any major US bank or card: Chase, Bank of America, Wells Fargo, Citi, Capital One, Amex, Discover, U.S. Bank, PNC, Truist, TD, Apple Card, Ally, Schwab, USAA, Navy Federal, Barclays, Synchrony, credit unions…</div></div>
+  ${p ? importPreview(p) : ui.batch ? batchView(ui.batch) : `<div class="grid g2">
+    <div class="card"><div class="drop" id="drop" data-act="pickFile">${icon('upload').replace('<svg', '<svg style="width:34px;height:34px;color:var(--brand)"')}<h2 style="margin:8px 0 4px">Drop your statements here or tap to choose</h2><div class="small muted"><b>Pick as many as you like</b>, say a year of monthly PDFs. A PDF statement, or the CSV or OFX/QFX download, from any major US bank or card: Chase, Bank of America, Wells Fargo, Citi, Capital One, Amex, Discover, U.S. Bank, PNC, Truist, TD, Apple Card, Ally, Schwab, USAA, Navy Federal, Barclays, Synchrony, credit unions…</div></div>
       <div class="help" style="margin-top:14px"><details><summary>How to get the file from your bank</summary><ol>
         <li><b>Any bank or card (most reliable):</b> sign in on the bank's website → the account → <i>Activity</i> or <i>Transactions</i> → <i>Download</i> or <i>Export</i> → choose <i>CSV</i> (or <i>OFX</i>, <i>QFX</i>, <i>Quicken</i>, <i>Microsoft Money</i>) and a date range.</li>
         <li><b>PDF statement:</b> the bank's website → <i>Statements</i> → open a month → download the PDF. Works for the monthly statements of the banks above; if one doesn't read, use the CSV.</li>
@@ -790,7 +798,7 @@ function importPreview(p) {
       <select class="catsel" data-chg="impCat" data-id="${i.id}">${catOptions(i.category)}</select><div class="amt ${i.amount < 0 ? 'credit' : ''}">${money(i.amount)}</div></div>`;
   }
   return `<div class="card">
-    <div class="row"><h2 style="margin:0">${esc(p.file)}${p.bank ? ` <span style="font-size:12px;font-weight:600;vertical-align:middle;background:var(--brand2);color:var(--brand);border-radius:99px;padding:2px 9px;margin-left:6px">${esc(p.bank)}</span>` : ''}</h2><span class="spacer"></span><button class="btn" data-act="impCancel">Cancel</button><button class="btn primary" data-act="impCommit" ${fresh.length ? '' : 'disabled'}>Import ${fresh.length} transaction${fresh.length === 1 ? '' : 's'}</button></div>
+    <div class="row"><h2 style="margin:0">${esc(p.file)}${p.bank ? ` <span style="font-size:12px;font-weight:600;vertical-align:middle;background:var(--brand2);color:var(--brand);border-radius:99px;padding:2px 9px;margin-left:6px">${esc(p.bank)}</span>` : ''}</h2><span class="spacer"></span>${ui.batch ? `<button class="btn primary" data-act="batchBack">← Back to all statements</button>` : `<button class="btn" data-act="impCancel">Cancel</button><button class="btn primary" data-act="impCommit" ${fresh.length ? '' : 'disabled'}>Import ${fresh.length} transaction${fresh.length === 1 ? '' : 's'}</button>`}</div>
     <div class="grid g4" style="margin-top:14px">
       <div class="stat"><div class="lbl">Statement month</div><div class="val" style="font-size:20px"><input type="month" value="${p.month}" data-chg="impMonth" style="font-size:16px"></div><div class="sub">${p.open ? p.open + ' → ' + p.close : p.close ? 'Closing ' + p.close : 'Closing date not found; check the month'}</div></div>
       <div class="stat"><div class="lbl">Total charges</div><div class="val">${money(charges)}</div><div class="sub">${p.items.filter(i => i.amount > 0).length} purchases</div></div>
@@ -806,6 +814,8 @@ VIEWS.plan = () => {
   const inc = live(data.incomes).sort((a, b) => a.person.localeCompare(b.person));
   const end = defaultMonth(), ms = lastN(end, 3);
   const avg = c => sum(spendInMonths(ms).filter(t => t.category === c), t => t.amount) / 3;
+  const lyMs = Array.from({length: 12}, (_, i) => `${+thisMonth().slice(0, 4) - 1}-${pad(i + 1)}`).filter(m => spendTotal(m) > 0), lyTx = spendInMonths(lyMs);
+  const lyAvg = c => lyMs.length ? sum(lyTx.filter(t => t.category === c), t => t.amount) / lyMs.length : 0;
   const bmap = Object.fromEntries(live(data.budgets).map(b => [b.id, b.amount]));
   const totalMonthly = sum(inc, monthlyOf);
   return `<h1>Income &amp; budget</h1>
@@ -830,8 +840,8 @@ VIEWS.plan = () => {
     </div></div>
   <div class="card" style="margin-top:16px"><div class="row"><h2 style="margin:0">Monthly budgets</h2><span class="spacer"></span><button class="btn sm" data-act="suggestBudgets">Suggest budgets (10% under my average)</button></div>
     <div class="small muted" style="margin:6px 0 10px">Set a monthly limit per category. The Home screen shows progress for the month you're viewing.</div>
-    <div class="tscroll"><table><tr><th>Category</th><th class="num">3-month avg</th><th class="num">Monthly budget</th></tr>
-    ${CAT_NAMES.filter(c => c !== 'Payment').map(c => `<tr><td><span class="sw" style="display:inline-block;background:${catColor(c)}"></span> ${esc(c)}</td><td class="num muted">${money0(avg(c))}</td><td class="num"><input type="number" min="0" step="10" style="width:90px;text-align:right" value="${bmap[c] || ''}" placeholder="—" aria-label="${esc(c)} monthly budget" data-chg="budget" data-c="${esc(c)}"></td></tr>`).join('')}</table></div></div>`;
+    <div class="tscroll"><table><tr><th>Category</th><th class="num">3-month avg</th><th class="num hide-m">${String(+thisMonth().slice(0, 4) - 1)} avg</th><th class="num">Monthly budget</th></tr>
+    ${CAT_NAMES.filter(c => c !== 'Payment').map(c => `<tr><td><span class="sw" style="display:inline-block;background:${catColor(c)}"></span> ${esc(c)}</td><td class="num muted">${money0(avg(c))}</td><td class="num faint hide-m">${(v => v ? money0(v) : '–')(lyAvg(c))}</td><td class="num"><input type="number" min="0" step="10" style="width:90px;text-align:right" value="${bmap[c] || ''}" placeholder="—" aria-label="${esc(c)} monthly budget" data-chg="budget" data-c="${esc(c)}"></td></tr>`).join('')}</table></div></div>`;
 };
 
 /* ---- sync ---- */
@@ -1330,7 +1340,7 @@ function parseCSVStatement(text) {
   items.forEach(i => { delete i.fixed; });
   return {open: null, close: null, newBalance: null, items, bank: csvBank(text) || (rows[0][0] === 'date' && rows[0][1] === 'amount' ? 'Wells Fargo' : null)};
 }
-async function readFile(file) {
+async function parseFile(file) {
   const name = file.name, buf = new Uint8Array(await file.arrayBuffer());
   let parsed, warn = '';
   const head = String.fromCharCode(...buf.subarray(0, 5));
@@ -1345,9 +1355,21 @@ async function readFile(file) {
     if (/<OFX>|OFXHEADER|<STMTTRN>/i.test(text)) { parsed = parseOFX(text); if (!parsed.items.length) warn = 'No transactions in this OFX/QFX file'; }
     else parsed = /\.csv$/i.test(name) || (/,/.test(top) && /date/i.test(top)) || /^"?\d{1,2}\/\d{1,2}\/\d{2,4}"?,/.test(text) ? parseCSVStatement(text) : parseStatementText(text.split(/\r?\n/));
   }
-  prepareImport(parsed, name, warn);
+  return {parsed, warn};
 }
-function prepareImport(parsed, file, warn) {
+async function readFile(file) { const {parsed, warn} = await parseFile(file); prepareImport(parsed, file.name, warn); }
+// Several statements at once (a year of PDFs, or a CSV and a PDF): read them all, then one screen to check and import them together
+async function readFiles(list) {
+  const files = [...list].filter(f => f && f.size); if (!files.length) return;
+  if (files.length === 1) { toast('Reading ' + files[0].name + '…'); return readFile(files[0]); }
+  const b = {items: []};
+  for (let k = 0; k < files.length; k++) { const f = files[k]; toast(`Reading ${k + 1} of ${files.length}: ${f.name}…`, 60000);
+    try { const {parsed, warn} = await parseFile(f); const p = buildImport(parsed, f.name, warn); b.items.push({p, on: p.items.length > 0}); }
+    catch (e) { b.items.push({p: {file: f.name, items: [], warn: e.message, month: null, person: 'Joint'}, on: false}); } }
+  b.items.sort((x, y) => (x.p.bank || '').localeCompare(y.p.bank || '') || String(x.p.month).localeCompare(String(y.p.month)) || x.p.file.localeCompare(y.p.file));
+  toast(`Read ${files.length} files`, 1500); ui.imp = null; ui.batch = b; render();
+}
+function buildImport(parsed, file, warn) {
   const seen = {};
   const items = parsed.items.map(i => {
     const base = `${i.date}|${i.amount.toFixed(2)}|${i.rawDesc.toUpperCase().replace(/\s+/g, ' ')}`;
@@ -1361,21 +1383,63 @@ function prepareImport(parsed, file, warn) {
   const c = {}; items.forEach(i => c[i.date.slice(0, 7)] = (c[i.date.slice(0, 7)] || 0) + 1);
   const month = Object.entries(c).sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0]?.[0] || (parsed.close ? parsed.close.slice(0, 7) : thisMonth());
   const acct = live(data.accounts).find(a => a.lastFile && a.lastFile === fileKind(file)) || null;
-  ui.imp = {file, items, month, open: parsed.open, close: parsed.close, newBalance: parsed.newBalance, bank: parsed.bank || null, person: 'Joint', warn, account: acct ? acct.id : ''};
-  render();
+  return {file, items, month, open: parsed.open, close: parsed.close, newBalance: parsed.newBalance, bank: parsed.bank || null, person: acct?.person || 'Joint', warn, account: acct ? acct.id : ''};
 }
-function commitImport() {
-  const p = ui.imp, byId = new Map(data.txns.map(t => [t.id, t])), sid = 's' + hash(p.file + p.month + p.items.length);
+function prepareImport(parsed, file, warn) { ui.imp = buildImport(parsed, file, warn); ui.batch = null; render(); }
+// Marks the lines of a batch that are already in the app or in an earlier file of the batch. Besides the exact match by id, the same
+// day, amount and store counts as the same purchase, so a month's CSV and its PDF statement don't add it twice.
+function markBatchDups(b) {
+  const bankOf = new Map(data.statements.map(st => [st.id, st.bank])), key = (t, bk) => `${bk}|${t.date}|${(+t.amount).toFixed(2)}|${mKey(t.merchant || '')}`, cnt = {}, ids = new Set();
+  data.txns.filter(t => !t.deleted).forEach(t => { ids.add(t.id); const bk = bankOf.get(t.stmt); if (bk) cnt[key(t, bk)] = (cnt[key(t, bk)] || 0) + 1; });
+  for (const it of b.items) { const occ = {}, add = [], bk = it.p.bank, k0 = i => bk ? key(i, bk) : 'x' + i.id;
+    for (const i of it.p.items) { const k = k0(i); occ[k] = (occ[k] || 0) + 1; i.dup = ids.has(i.id) || occ[k] <= (cnt[k] || 0); if (!i.dup) add.push(i); }
+    if (it.on) add.forEach(i => { ids.add(i.id); cnt[k0(i)] = (cnt[k0(i)] || 0) + 1; }); }
+}
+function batchView(b) {
+  markBatchDups(b);
+  const on = b.items.filter(x => x.on && x.p.items.length), fresh = it => it.p.items.filter(i => !i.dup).length, total = sum(on, fresh);
+  const badge = t => `<span style="font-size:11px;font-weight:600;background:var(--brand2);color:var(--brand);border-radius:99px;padding:1px 8px;margin-left:6px;white-space:nowrap">${esc(t)}</span>`;
+  // Months missing between the first and last statement of each bank, so a gap in a year of statements shows
+  const gaps = Object.entries(on.reduce((g, x) => { (g[x.p.bank || 'Other files'] ||= new Set()).add(x.p.month); return g; }, {})).map(([bk, set]) => {
+    const ms = [...set].sort(), miss = []; for (let m = ms[0]; m < ms[ms.length - 1]; m = addMonths(m, 1)) if (!set.has(m)) miss.push(m);
+    return miss.length && ms.length > 1 ? `<div>${esc(bk)}: no statement for ${miss.map(monthLabel).join(', ')}</div>` : ''; }).join('');
+  const months = on.map(x => x.p.month).filter(Boolean).sort();
+  return `<div class="card">
+    <div class="row"><h2 style="margin:0">${b.items.length} statements</h2><span class="spacer"></span><button class="btn" data-act="impCancel">Cancel</button><button class="btn primary" data-act="batchCommit" ${total ? '' : 'disabled'}>Import ${total} transaction${total === 1 ? '' : 's'} from ${on.length} file${on.length === 1 ? '' : 's'}</button></div>
+    <div class="small muted" style="margin-top:6px">${months.length ? `${monthLabel(months[0])} to ${monthLabel(months[months.length - 1])}. ` : ''}Purchases already in the app, or in two files from the same bank (say a month's CSV and its PDF), are added once. Tap <b>Check</b> to see a file's purchases and change categories.</div>
+    ${gaps ? `<div class="small" style="margin-top:8px;color:var(--warn)">${gaps}</div>` : ''}
+    <div class="tscroll" style="margin-top:10px"><table>
+      <tr><th></th><th>File</th><th>Month</th><th class="num hide-m">Lines</th><th class="num">New</th><th class="num hide-m">Charges</th><th class="hide-m">Whose</th></tr>
+      ${b.items.map((x, k) => { const p = x.p, n = p.items.length, f = fresh(x);
+        return `<tr style="${x.on ? '' : 'opacity:.5'}"><td><input type="checkbox" data-chg="batchOn" data-i="${k}" ${x.on ? 'checked' : ''} ${n ? '' : 'disabled'} aria-label="Import ${esc(p.file)}"></td>
+          <td style="max-width:260px"><div style="overflow-wrap:anywhere"><b>${esc(p.file)}</b>${p.bank ? badge(p.bank) : ''}</div>${p.warn ? `<div class="small neg">${esc(p.warn)}</div>` : ''}${n && !f ? '<div class="small faint">Already imported</div>' : ''}${n ? `<button class="btn sm" style="margin-top:4px" data-act="batchReview" data-i="${k}">Check</button>` : ''}</td>
+          <td>${p.month ? `<input type="month" value="${p.month}" data-chg="batchMonth" data-i="${k}" style="font-size:13px;max-width:150px">` : '–'}</td>
+          <td class="num hide-m">${n}</td><td class="num"><b>${f}</b></td>
+          <td class="num hide-m">${money0(sum(p.items.filter(i => i.amount > 0 && i.category !== 'Payment'), i => i.amount))}</td>
+          <td class="hide-m">${n ? `<select data-chg="batchPerson" data-i="${k}">${personOptions(p.person)}</select>` : ''}</td>
+          </tr>`; }).join('')}
+    </table></div></div>`;
+}
+function commitOne(p) {
+  const byId = new Map(data.txns.map(t => [t.id, t])), sid = 's' + hash(p.file + p.month + p.items.length);
   const t0 = now(); let n = 0;
-  for (const i of p.items) { const old = byId.get(i.id);
-    if (!old) { data.txns.push({...i, person: p.person, stmt: sid, source: 'import', updatedAt: t0}); n++; }
-    else if (old.deleted) { Object.assign(old, i, {deleted: false, person: p.person, stmt: sid, source: 'import', updatedAt: t0}); n++; } }
+  for (const i of p.items) { if (i.dup) continue; const old = byId.get(i.id); const {dup, ...rest} = i;
+    if (!old) { data.txns.push({...rest, person: p.person, stmt: sid, source: 'import', updatedAt: t0}); n++; }
+    else if (old.deleted) { Object.assign(old, rest, {deleted: false, person: p.person, stmt: sid, source: 'import', updatedAt: t0}); n++; } }
   const charges = sum(p.items.filter(i => i.amount > 0 && i.category !== 'Payment'), i => i.amount);
   data.statements = data.statements.filter(s => s.id !== sid);
-  data.statements.push({id: sid, month: p.month, open: p.open, close: p.close, newBalance: p.newBalance, purchases: charges, count: p.items.length, file: p.file, updatedAt: t0});
+  data.statements.push({id: sid, month: p.month, open: p.open, close: p.close, newBalance: p.newBalance, purchases: charges, count: p.items.length, file: p.file, ...(p.bank ? {bank: p.bank} : {}), updatedAt: t0});
   const acc = p.account && getLive(data.accounts, p.account);
   if (acc && p.newBalance != null) { const bid = 'b' + sid; data.balances = data.balances.filter(b => b.id !== bid); data.balances.push({id: bid, account: acc.id, date: p.close || todayISO(), amount: isDebt(acc) ? Math.abs(p.newBalance) : p.newBalance, updatedAt: t0}); acc.lastFile = fileKind(p.file); acc.updatedAt = t0; }
-  save(); ui.imp = null; ui.month = p.month; toast(`Imported ${n} transactions for ${monthLabel(p.month)}`); go('home');
+  return n;
+}
+function commitImport() { const p = ui.imp, n = commitOne(p);
+  save(); ui.imp = null; ui.month = p.month; toast(`Imported ${n} transactions for ${monthLabel(p.month)}`); go('home'); }
+function commitBatch() {
+  const b = ui.batch; markBatchDups(b); const on = b.items.filter(x => x.on && x.p.items.length); let n = 0;
+  for (const x of on) n += commitOne(x.p);
+  const ms = on.map(x => x.p.month).sort(); save(); ui.batch = null; ui.imp = null; ui.month = ms[ms.length - 1] || ui.month;
+  toast(`Imported ${n} transactions from ${on.length} statements${ms.length ? ` (${monthLabel(ms[0])} to ${monthLabel(ms[ms.length - 1])})` : ''}`, 5000); go('home');
 }
 
 /* ================= transaction modal ================= */
@@ -1744,6 +1808,29 @@ function checkinStreak() {
   return n;
 }
 const lastCheckin = () => live(data.checkins).sort((a, b) => b.id.localeCompare(a.id))[0];
+/* ================= last year ================= */
+// Early in a new year: last year condensed to one card. All year: a heads-up when next month was an expensive one last year.
+function lastYearCard() {
+  const tm = thisMonth(), Y = tm.slice(0, 4), P = String(+Y - 1); if (+tm.slice(5) > 3) return '';
+  const ms = Array.from({length: 12}, (_, i) => `${P}-${pad(i + 1)}`).filter(m => spendTotal(m) > 0), tx = spendInMonths(ms); if (tx.length < 10) return '';
+  const sp = sum(tx, t => t.amount), inc = sum(ms, m => incomeFor(m)), top = byCat(tx).slice(0, 3);
+  return `<div class="card" style="margin-bottom:16px"><div class="row"><h2 style="margin:0">📅 ${P} in short</h2><span class="spacer"></span><button class="btn sm" data-act="yearSummary" data-y="${P}">Full ${P} summary</button></div>
+    <div class="row small" style="margin-top:8px;gap:4px 18px"><span>Spent <b>${money0(sp)}</b> (${money0(sp / ms.length)} a month${ms.length < 12 ? `, ${ms.length} months of statements` : ''})</span>${inc ? `<span>Income <b>${money0(inc)}</b></span><span>Left over <b class="${inc - sp >= 0 ? 'pos' : 'neg'}">${money0(inc - sp)}</b></span>` : ''}</div>
+    <div class="small muted" style="margin-top:4px">Most went on ${top.map(([c, v]) => `${esc(c)} (${money0(v)})`).join(', ')}. This year's months are compared with the same month of ${P}.</div></div>`;
+}
+function aheadCard() {
+  const nm = addMonths(thisMonth(), 1), ly = addMonths(nm, -12), base = lastN(addMonths(ly, -1), 12).filter(m => spendTotal(m) > 0);
+  if (base.length < 4) return '';
+  const lyTx = spendIn(ly), lySp = sum(lyTx, t => t.amount), avg = sum(base, m => spendTotal(m)) / base.length;
+  if (lySp < avg * 1.2 || lySp - avg < 150) return '';
+  const catAvg = c => sum(spendInMonths(base).filter(t => t.category === c), t => t.amount) / base.length;
+  const up = byCat(lyTx).map(([c, v]) => [c, v - catAvg(c)]).filter(x => x[1] > 40).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const big = lyTx.filter(t => t.amount >= 100).sort((a, b) => b.amount - a.amount).slice(0, 3);
+  return `<div class="card ins med" style="margin-bottom:16px"><h2 style="margin:0 0 6px">🔮 Last ${MONTHS[+nm.slice(5) - 1]} cost more</h2>
+    <div class="small">In ${monthLabel(ly)} you spent <b>${money0(lySp)}</b>, ${money0(lySp - avg)} more than a usual month${up.length ? `, mostly ${up.map(([c, d]) => `${esc(c)} (+${money0(d)})`).join(', ')}` : ''}.</div>
+    ${big.length ? `<div class="small muted" style="margin-top:4px">Biggest: ${big.map(t => `${esc(t.merchant)} ${money0(t.amount)}`).join(' · ')}</div>` : ''}
+    <div class="row" style="margin-top:8px"><button class="btn sm" data-act="go" data-view="goals">Set money aside for it</button></div></div>`;
+}
 function checkinCard() {
   if (!liveTx().length) return '';
   const doneNow = live(data.checkins).some(c => c.id === weekKey(todayISO())), st = checkinStreak();
@@ -2046,6 +2133,10 @@ VIEWS.year = () => {
       return `<tr><td><span class="sw" style="background:${catColor(c)}"></span>${esc(c)}</td><td class="num">${money0(v)}</td><td class="num hide-m faint">${p ? money0(p) : '–'}</td><td class="num ${d > 10 ? 'neg' : d < -10 ? 'pos' : 'muted'}">${d == null ? 'new' : (d > 0 ? '+' : '') + d.toFixed(0) + '%'}</td></tr>`; }).join('')}</table></div></div>
     <div class="card"><h2>Top 10 stores</h2><table>${stores.map((e, i) => `<tr><td>${i + 1}. <b>${esc(e.name)}</b><div class="small faint">${e.count} visit${e.count === 1 ? '' : 's'} · ${esc(e.category)}</div></td><td class="num">${money0(e.total)}</td></tr>`).join('')}</table></div>
   </div>
+  ${txP.length ? `<div class="card" style="margin-top:16px"><h2>Month by month: ${Y} and ${prevY}</h2><div class="tscroll"><table><tr><th>Month</th><th class="num">${Y}</th><th class="num">${prevY}</th><th class="num">Change</th></tr>
+    ${MONTHS.map((mn, i) => { const a = sum(tx.filter(t => t.date.slice(5, 7) === pad(i + 1)), t => t.amount), b = sum(txP.filter(t => t.date.slice(5, 7) === pad(i + 1)), t => t.amount); if (!a && !b) return '';
+      const d = a && b ? (a - b) / b * 100 : null; return `<tr><td>${mn}</td><td class="num">${a ? money0(a) : '–'}</td><td class="num faint">${b ? money0(b) : '–'}</td><td class="num ${d > 10 ? 'neg' : d < -10 ? 'pos' : 'muted'}">${d == null ? '' : (d > 0 ? '+' : '') + d.toFixed(0) + '%'}</td></tr>`; }).join('')}
+    </table></div></div>` : ''}
   <div class="card" style="margin-top:16px"><h2>🧾 Tax export</h2><div class="small muted">A spreadsheet (CSV) of the ${Y} purchases you choose, for your tax software or accountant. Tag donations, medical or childcare costs (e.g. <i>charity</i>, <i>medical</i>) to pick them here.</div>
     <div class="row small" style="margin-top:10px;gap:4px 14px">${CAT_NAMES.filter(c => c !== 'Payment').map(c => `<label><input type="checkbox" data-chg="taxCat" data-c="${esc(c)}" ${sel.cats[c] ? 'checked' : ''}> ${esc(c)}</label>`).join('')}</div>
     ${tagsY.length ? `<div class="row small" style="margin-top:8px;gap:4px 14px"><span class="muted">Tags:</span>${tagsY.map(g => `<label><input type="checkbox" data-chg="taxTag" data-g="${esc(g)}" ${sel.tags[g] ? 'checked' : ''}> #${esc(g)}</label>`).join('')}</div>` : ''}
@@ -2156,7 +2247,7 @@ function bizCsv(Y) {
 
 /* ================= events ================= */
 const ACT = {
-  go: el => { if (ui.view === 'import' && el.dataset.view !== 'import') ui.imp = null; if (el.classList.contains('navbtn')) ui.tx.stmt = null; go(el.dataset.view); },
+  go: el => { if (ui.view === 'import' && el.dataset.view !== 'import') { ui.imp = null; ui.batch = null; } if (el.classList.contains('navbtn')) ui.tx.stmt = null; go(el.dataset.view); },
   pickMonth: el => { ui.month = el.dataset.m; render(); },
   addTx: () => txModal(null),
   editTx: el => txModal(getLive(data.txns, el.dataset.id)),
@@ -2182,7 +2273,12 @@ const ACT = {
   insRange: el => { ui.ins.range = el.dataset.v === 'all' ? 'all' : +el.dataset.v; render(); },
   pickFile: () => $('#fileIn').click(),
   parsePaste: () => { const t = $('#pasteTxt').value; if (!t.trim()) return toast('Paste the statement text first'); prepareImport(parseStatementText(t.split(/\r?\n/)), 'Pasted statement text', ''); },
-  impCancel: () => { ui.imp = null; render(); },
+  impCancel: () => { ui.imp = null; ui.batch = null; render(); },
+  batchCommit: () => commitBatch(),
+  txYear: el => { const o = ui.tx.openYears || (ui.tx.openYears = {}); o[el.dataset.y] = !o[el.dataset.y]; renderTxList(); },
+  yearSummary: el => { ui.year = el.dataset.y; go('year'); },
+  batchBack: () => { ui.imp = null; render(); },
+  batchReview: el => { ui.imp = ui.batch.items[+el.dataset.i].p; render(); scrollTo(0, 0); },
   impCommit: commitImport,
   viewStmt: el => { const s = getLive(data.statements, el.dataset.id); ui.tx = {...ui.tx, month: '', cat: '', person: '', q: '', stmt: s.id}; go('tx'); },
   clearStmt: () => { ui.tx.stmt = null; render(); },
@@ -2324,6 +2420,9 @@ const CHG = {
   impMonth: el => { if (el.value) { ui.imp.month = el.value; } },
   impPerson: el => { ui.imp.person = el.value; },
   impAcct: el => { ui.imp.account = el.value; },
+  batchOn: el => { ui.batch.items[+el.dataset.i].on = el.checked; render(); },
+  batchMonth: el => { if (el.value) ui.batch.items[+el.dataset.i].p.month = el.value; },
+  batchPerson: el => { ui.batch.items[+el.dataset.i].p.person = el.value; },
   txTag: el => { ui.tx.tag = el.value; render(); },
   debtExtra: el => { data.settings.debtExtra = Math.max(0, parseFloat(el.value) || 0); data.settings.updatedAt = now(); save(); render(); },
   efGoal: el => { data.settings.efGoal = +el.value; data.settings.updatedAt = now(); save(); render(); },
@@ -2355,12 +2454,12 @@ document.addEventListener('change', e => { const el = e.target.closest('[data-ch
 document.addEventListener('input', e => { const el = e.target.closest('[data-inp]'); if (el) INP[el.dataset.inp]?.(el, e); });
 document.addEventListener('focusout', () => setTimeout(() => { if (safeRender.pending && !$('#app').contains(document.activeElement)) { safeRender.pending = false; render(); } }, 0));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
-$('#fileIn').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; toast('Reading ' + f.name + '…'); try { await readFile(f); } catch (err) { toast(err.message, 6000); } });
+$('#fileIn').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; try { await readFiles(fs); } catch (err) { toast(err.message, 6000); } });
 $('#jsonIn').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { const {plain} = await openAnyText(await f.text()); const remote = JSON.parse(plain); if (!remote.schema) throw new Error('Not a Family Budget file'); const r = mergeData(data, normalize(remote)); data = r.data; save(); render(); toast(`Merged ${f.name} (${r.changed} updates)`); } catch (err) { toast('Could not open: ' + err.message, 5000); } });
 document.addEventListener('dragover', e => { if (ui.view === 'import') { e.preventDefault(); $('#drop')?.classList.add('over'); } });
 document.addEventListener('dragleave', () => $('#drop')?.classList.remove('over'));
-document.addEventListener('drop', async e => { if (ui.view !== 'import') return; e.preventDefault(); $('#drop')?.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) { try { await readFile(f); } catch (err) { toast(err.message, 6000); } } });
+document.addEventListener('drop', async e => { if (ui.view !== 'import') return; e.preventDefault(); $('#drop')?.classList.remove('over'); try { await readFiles(e.dataTransfer.files); } catch (err) { toast(err.message, 6000); } });
 window.addEventListener('storage', e => { if (e.key === STORE_KEY) { data = load(); safeRender(); } });
 
 /* ================= start ================= */

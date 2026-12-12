@@ -41,8 +41,19 @@ Where it works:
 - **PDF statements**: the monthly card or checking statement from the same banks. It finds the statement dates, the balance, and which
   lines are money in or out.
 - **Paste**: open a PDF, press Ctrl+A, copy, and paste into the Import screen.
+**Several at once:** choose or drop as many files as you like (say a year of monthly PDFs, or a CSV and a PDF together). One screen lists
+them all with their bank and month, the number of new purchases in each, and any month missing between them. Tap **Check** to look through one file,
+then import them all with one button. A purchase in two files from the same bank (the month's CSV and its PDF) is added once.
 If you import the same statement twice, the duplicate transactions are skipped. If the statement shows a balance, the app can update one of your
 accounts with it.
+
+## Past years
+When a new year starts, last year folds away but keeps working for you:
+- **Spending** with "All months" shows this year in full and each earlier year as one line (transactions, total, top categories), opened with a tap.
+- **Home**, January to March: a short card on last year (spent, income, left over, where most of it went), linked to its full summary.
+- **Home**, all year: a heads-up when next month cost much more last year (Christmas, insurance, back to school), with what it went on.
+- **Home**: each month's spending shows the same month last year. **Year in review** compares every month and category with the year before.
+- **Monthly budgets** show last year's monthly average next to the 3-month average. Month pickers group months by year.
 
 ## Categories
 When you change a transaction's category, the app remembers it for that store. It updates past purchases from that store and uses the same category for future imports.
