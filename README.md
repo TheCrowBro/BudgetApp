@@ -104,9 +104,11 @@ Five minutes, once a week, from the card on Home: check new purchases, anything 
 **Sync → Set a password** encrypts the budget file and backups (AES-256, with a key made from the password). Share the password with your
 spouse in person. If you both forget it, the file can't be opened. Data inside the app on each device is not encrypted.
 
-## Google Drive sync on phones (not switched on yet)
-The code is ready, but it needs a Google sign-in key for this app (a free Google Cloud OAuth client). Once it's added to `GDRIVE` in
-`index.html` (and Google's addresses to the page's Content-Security-Policy), phones sync with the shared file in Google Drive by themselves.
+## Google Drive sync on phones and browsers
+On the **Sync** tab choose **Google Drive**: sign in with Google, then create the shared budget file or pick the one your
+household already uses. Every change is saved to it, and changes from the other phones arrive by themselves. The app asks only for
+access to files it made or that you pick (`drive.file`). Google Cloud project "Budgie Budget": the OAuth client allows only
+https://budgie.crowmade.app, and the Picker API key works only from that address (`GDRIVE` in `index.html`).
 
 ## Freelance business
 **Business** keeps a freelancer's money apart: client payments (they also count as household income), business purchases (tick

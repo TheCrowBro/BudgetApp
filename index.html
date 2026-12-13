@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Budgie Budget</title>
 <meta name="theme-color" content="#fdfbe4" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1f1a12" media="(prefers-color-scheme: dark)">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data:; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; connect-src 'self' blob: data: https://www.googleapis.com https://content.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com https://docs.google.com https://drive.google.com https://content.googleapis.com; worker-src 'self' blob:">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
 <style>
@@ -954,7 +954,7 @@ VIEWS.sync = () => {
       <div class="row" style="margin-top:10px"><button class="btn primary" data-act="openShared">1 · Open budget file</button><button class="btn primary" data-act="saveShared">2 · Save budget file</button></div>
       <div class="help" style="margin-top:12px"><ol><li><b>Open</b>: choose your <code>family-budget.json</code> (from this phone's files or Google Drive). It's merged with what's here; nothing is lost.</li><li>Make your changes.</li><li><b>Save</b>: save it back over the old file (Files/Downloads, or Google Drive in the share menu).</li></ol>On a computer, Chrome, Edge or the Budgie Budget app can keep the file linked so this happens by itself.</div>`}
   </div>
-  <div class="card"><h2>Privacy</h2><div class="help">Your data never goes to any server run by this app. It lives on this device and in the one file you choose (on this computer or in your own Google Drive). No accounts, trackers, or analytics, and the page blocks outside connections. <a href="https://budgie.crowmade.app/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="https://budgie.crowmade.app/terms.html" target="_blank" rel="noopener">Terms of use</a></div>
+  <div class="card"><h2>Privacy</h2><div class="help">Your data never goes to any server run by this app. It lives on this device and in the one file you choose (on this computer or in your own Google Drive). No accounts, trackers, or analytics. The page blocks outside connections, apart from Google's sign-in and Drive when you choose to sync with Google Drive. <a href="https://budgie.crowmade.app/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="https://budgie.crowmade.app/terms.html" target="_blank" rel="noopener">Terms of use</a></div>
     <h2 style="margin-top:18px">${icon('lock').replace('<svg', '<svg style="width:17px;height:17px;vertical-align:-2px"')} Password</h2>
     <div class="help">${data.settings.pwSet ? `The budget file and backups are protected with a password.${crypt.key ? '' : ' <b>This device needs the password.</b>'}` : 'Protect the budget file and backups with a password, so nobody else can read them.'}</div>
     <div class="row" style="margin-top:8px">${data.settings.pwSet ? `${crypt.key ? '' : '<button class="btn primary" data-act="unlock">Enter password</button>'}<button class="btn" data-act="pwSet">Change password</button><button class="btn" data-act="pwOff">Remove password</button>` : '<button class="btn" data-act="pwSet">Set a password</button>'}</div>
@@ -2022,7 +2022,7 @@ async function openAnyText(txt) {
 /* ================= Google Drive sync (phones and any browser) ================= */
 // Uses the person's own Google Drive through Google's sign-in. Turned on only when the app's owner has put a
 // Google client ID here (see README → "Google Drive sync"). Scope drive.file: the app sees only the files it made or the person picked.
-const GDRIVE = {clientId: '', apiKey: '', appId: ''};
+const GDRIVE = {clientId: '1003967353191-d47vv62t7ha54qn58nmp7mjl197enq49.apps.googleusercontent.com', apiKey: 'AIzaSyDDqkpw-MRGqI2J1xrc-bMy78w0I-kG6Zs', appId: '1003967353191'};
 const gd = {token: null, exp: 0, fileId: localStorage.getItem('familyBudget.gdrive') || '', name: localStorage.getItem('familyBudget.gdriveName') || '', modified: '', tc: null, loaded: null};
 const gdOn = () => !!GDRIVE.clientId && !NATIVE;
 function loadScript(src) { return new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not reach Google. Check your connection.')); document.head.appendChild(s); }); }
