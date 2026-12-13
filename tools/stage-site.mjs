@@ -35,7 +35,7 @@ export default { fetch(req) {
   if (name.startsWith('ocr/')) {
     const file = name.slice(4);
     if (!/^(?:tesseract\\.min\\.js|worker\\.min\\.js|tesseract-core(?:-simd|-relaxedsimd)?-lstm\\.wasm\\.js|eng\\.traineddata\\.gz|LICENSE-tesseract\\.txt)$/.test(file)) return new Response('Not found', {status: 404});
-    return fetch(OCR + file, {cf: {cacheTtl: 2592000, cacheEverything: true}}).then(r => {
+    return fetch(OCR + file, {cf: {cacheTtlByStatus: {'200-299': 2592000, '404': 0, '500-599': 0}, cacheEverything: true}}).then(r => {
       if (!r.ok) return new Response('Not found', {status: 404});
       const h = new Headers({...HEAD, 'Content-Type': /\\.js$/.test(file) ? 'text/javascript; charset=utf-8' : /\\.txt$/.test(file) ? 'text/plain; charset=utf-8' : 'application/octet-stream', 'Cache-Control': 'public, max-age=2592000'});
       return new Response(req.method === 'HEAD' ? null : r.body, {headers: h});
