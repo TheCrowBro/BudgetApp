@@ -45,7 +45,7 @@ export default { fetch(req) {
   const f = FILES[name];
   if (!f) return new Response('Not found', {status: 404, headers: {...HEAD, 'Content-Type': 'text/plain'}});
   const body = cache[name] || (cache[name] = bytes(f.b64)), fresh = /\\.(html|js|json)$/.test(name);
-  return new Response(req.method === 'HEAD' ? null : body, {headers: {...HEAD, 'Content-Type': f.type, 'Cache-Control': fresh ? 'no-cache' : 'public, max-age=86400'}});
+  return new Response(req.method === 'HEAD' ? null : body, {headers: {...HEAD, 'Content-Type': f.type, 'Cache-Control': fresh ? 'no-cache, no-transform' : 'public, max-age=86400, no-transform'}});
 } };
 `);
 console.log('staged worker.mjs', Math.round(fs.statSync(path.join(out, 'worker.mjs')).size / 1024) + ' KB');
