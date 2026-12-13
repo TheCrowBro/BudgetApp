@@ -5,7 +5,7 @@ import fs from 'node:fs'; import path from 'node:path'; import {fileURLToPath} f
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), out = path.join(root, 'cloudflare/site');
 const FILES = {'index.html': 'text/html; charset=utf-8', 'privacy.html': 'text/html; charset=utf-8', 'terms.html': 'text/html; charset=utf-8',
   'manifest.json': 'application/manifest+json', 'sw.js': 'text/javascript; charset=utf-8', 'icon.svg': 'image/svg+xml',
-  'icon-192.png': 'image/png', 'icon-512.png': 'image/png', 'icon-maskable.png': 'image/png'};
+  'icon-192.png': 'image/png', 'icon-512.png': 'image/png', 'icon-maskable.png': 'image/png', 'fonts/outfit-latin-400-normal.woff2': 'font/woff2', 'fonts/outfit-latin-500-normal.woff2': 'font/woff2', 'fonts/outfit-latin-600-normal.woff2': 'font/woff2', 'fonts/outfit-latin-700-normal.woff2': 'font/woff2'};
 const packed = Object.fromEntries(Object.entries(FILES).map(([f, type]) => [f, {type, b64: fs.readFileSync(path.join(root, f)).toString('base64')}]));
 fs.rmSync(out, {recursive: true, force: true}); fs.mkdirSync(out, {recursive: true});
 fs.writeFileSync(path.join(out, 'worker.mjs'), `// Made by tools/stage-site.mjs from the repository's files. Do not edit.

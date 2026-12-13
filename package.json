@@ -1,7 +1,7 @@
 {
   "name": "family-budget",
   "productName": "Budgie Budget",
-  "version": "1.7.2",
+  "version": "1.8.0",
   "description": "Private household budget: income, spending, Chase statement import, plans and savings insights.",
   "author": "TheCrowBro",
   "homepage": "https://crowmade.app/budget/",
@@ -35,7 +35,8 @@
       "desktop/main.js",
       "desktop/preload.js",
       "desktop/updater.js",
-      "package.json"
+      "package.json",
+      "fonts/*.woff2"
     ],
     "asar": true,
     "win": {

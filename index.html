@@ -4,65 +4,89 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Budgie Budget</title>
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#fdfbe4" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1f1a12" media="(prefers-color-scheme: dark)">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data:; worker-src 'self' blob:">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
 <style>
+/* Budgie theme: built on the design tokens of Astryx (Meta's open-source design system), its "Butter" theme
+   (cream surfaces, soft shadows, Outfit type), recoloured after a budgie: leaf green, sunny yellow, sky blue. */
+@font-face{font-family:Outfit;font-style:normal;font-display:fallback;font-weight:400;src:url(fonts/outfit-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Outfit;font-style:normal;font-display:fallback;font-weight:500;src:url(fonts/outfit-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Outfit;font-style:normal;font-display:fallback;font-weight:600;src:url(fonts/outfit-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Outfit;font-style:normal;font-display:fallback;font-weight:700;src:url(fonts/outfit-latin-700-normal.woff2) format('woff2')}
 :root{
   color-scheme:light dark; --on:#fff;
-  --bg:#f4f6f8; --card:#fff; --ink:#0f172a; --ink2:#475569; --ink3:#94a3b8; --line:#e2e8f0;
-  --brand:#0f766e; --brand2:#ccfbf1; --good:#15803d; --bad:#dc2626; --warn:#b45309; --chip:#f1f5f9;
-  --radius:14px; --shadow:0 1px 2px rgba(15,23,42,.06),0 2px 8px rgba(15,23,42,.05);
+  /* Astryx Butter tokens */
+  --color-background-body:#fdfbe4; --color-background-card:#ffffff; --color-background-muted:#f6f4e2; --color-border:#ece9d3;
+  --color-text-primary:#1d1c11; --color-text-secondary:#605f52; --color-text-tertiary:#86846f;
+  --radius-container:22px; --radius-element:14px; --radius-inner:10px; --radius-full:9999px;
+  --shadow-low:0 1px 2px #1d1c110a,0 4px 14px #1d1c110f; --shadow-high:0 4px 6px #1d1c111a,0 12px 24px #1d1c1126;
+  --font-family-body:Outfit,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  /* Budgie colours */
+  --leaf:#2f8a3e; --leaf-soft:#e4f6da; --sun:#ffe55c; --sun-soft:#fff6c4; --sky:#3f8fd6; --sky-soft:#dcf1ff; --blush:#ffdce4;
+  /* The names the app uses */
+  --bg:var(--color-background-body); --card:var(--color-background-card); --ink:var(--color-text-primary); --ink2:var(--color-text-secondary);
+  --ink3:var(--color-text-tertiary); --line:var(--color-border); --chip:var(--color-background-muted);
+  --brand:var(--leaf); --brand2:var(--leaf-soft); --good:#2f8a3e; --bad:#d4433a; --warn:#b06d00;
+  --radius:var(--radius-container); --shadow:var(--shadow-low);
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#0b1220; --card:#121a2b; --ink:#e5e9f0; --ink2:#a5b0c2; --ink3:#64748b; --line:#1f2a40;
-  --brand:#2dd4bf; --brand2:#0f3b38; --good:#4ade80; --bad:#f87171; --warn:#fbbf24; --chip:#1a2438;
-  --shadow:none; --on:#04201d;
+  --color-background-body:#1f1a12; --color-background-card:#2b241a; --color-background-muted:#382f22; --color-border:#43392a;
+  --color-text-primary:#f6f3e2; --color-text-secondary:#cbc7b0; --color-text-tertiary:#999580;
+  --shadow-low:0 1px 2px #0000004d; --shadow-high:0 4px 6px #0000004d,0 12px 24px #00000066;
+  --leaf:#93df73; --leaf-soft:#2d3d22; --sun:#f3d955; --sun-soft:#3b3417; --sky:#8cc2f5; --sky-soft:#1f3242; --blush:#43262d;
+  --good:#93df73; --bad:#ff8a80; --warn:#f3c64f; --on:#14210f;
 }}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-family-body);-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
-.topbar{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:10px 20px}
-.brand{font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px;white-space:nowrap}
-.brand svg{width:26px;height:26px}
+.topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:10px 20px}
+.brand{font-weight:700;font-size:19px;display:flex;align-items:center;gap:9px;white-space:nowrap;letter-spacing:-.01em}
+.brand svg{width:34px;height:34px;filter:drop-shadow(0 2px 3px #1d1c111a)}
+.brand b{color:var(--leaf)} .brand span{font-weight:500;color:var(--ink2)}
 #nav{display:flex;gap:2px;flex:1;overflow-x:auto}
-.navbtn{border:0;background:none;padding:8px 12px;border-radius:10px;cursor:pointer;color:var(--ink2);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.navbtn{border:0;background:none;padding:8px 11px;border-radius:var(--radius-full);cursor:pointer;color:var(--ink2);display:flex;align-items:center;gap:6px;white-space:nowrap}
 .navbtn svg{width:18px;height:18px}
 .navbtn:hover{background:var(--chip)}
 .navbtn.active{background:var(--brand2);color:var(--brand);font-weight:600}
+#bnav .navbtn.active{background:none} #bnav .navbtn.active svg{background:var(--brand2);border-radius:var(--radius-full);padding:3px 14px;box-sizing:content-box}
 .sync-pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;color:var(--ink2);white-space:nowrap}
 .sync-pill .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ink3);margin-right:6px}
 .sync-pill.ok .dot{background:var(--good)} .sync-pill.warn .dot{background:var(--warn)} .sync-pill.err .dot{background:var(--bad)}
 #bnav{display:none}
 main{max-width:1180px;margin:0 auto;padding:20px 20px 100px}
-h1{font-size:22px;margin:4px 0 16px} h2{font-size:16px;margin:0 0 12px} h3{font-size:14px;margin:0 0 8px}
+h1{font-size:27px;font-weight:700;letter-spacing:-.02em;margin:4px 0 16px} h2{font-size:17px;font-weight:600;margin:0 0 12px} h3{font-size:14px;font-weight:600;margin:0 0 8px}
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .spacer{flex:1}
 .grid{display:grid;gap:16px}
 .g4{grid-template-columns:repeat(4,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g2{grid-template-columns:repeat(2,1fr)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);min-width:0}
-.stat .lbl{font-size:13px;color:var(--ink2)} .stat .val{font-size:26px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);min-width:0}
+/* the four numbers at the top of a page, each on its own pastel */
+.g4>.card.stat:nth-child(4n+1){background:var(--sky-soft)} .g4>.card.stat:nth-child(4n+2){background:var(--sun-soft)} .g4>.card.stat:nth-child(4n+3){background:var(--leaf-soft)} .g4>.card.stat:nth-child(4n+4){background:var(--blush)}
+.g4>.card.stat{border-color:transparent}
+.stat .lbl{font-size:13px;font-weight:500;color:var(--ink2)} .stat .val{font-size:28px;font-weight:700;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
 .stat .sub{font-size:12px;color:var(--ink3);margin-top:2px}
 a{color:var(--brand)}
 .pos{color:var(--good)} .neg{color:var(--bad)} .muted{color:var(--ink2)} .faint{color:var(--ink3)} .small{font-size:12.5px}
 .num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
-.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:500}
-.btn:hover{border-color:var(--ink3)}
-.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
-@media (prefers-color-scheme:dark){.btn.primary{color:#04201d}}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:var(--radius-full);padding:8px 16px;cursor:pointer;font-weight:500;transition:transform .08s,box-shadow .15s,border-color .15s}
+.btn:hover{border-color:var(--ink3)} .btn:active{transform:scale(.97)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on);box-shadow:0 2px 0 color-mix(in srgb,var(--brand) 60%,#000)}
+.btn.primary:hover{filter:brightness(1.05)}
 .btn.danger{color:var(--bad)}
 .btn.sm{padding:5px 10px;font-size:13px}
 .btn:disabled{opacity:.5;cursor:default}
-input[type=text],input[type=number],input[type=date],input[type=search],input[type=month],select,textarea{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;min-width:0}
-input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:-1px}
+input[type=text],input[type=number],input[type=date],input[type=search],input[type=month],select,textarea{border:1px solid var(--color-border);background:var(--card);border-radius:var(--radius-element);padding:8px 11px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(--brand) 45%,transparent);outline-offset:0;border-color:var(--brand)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 55%,transparent);outline-offset:2px}
 textarea{width:100%;min-height:140px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink2)}
-.bar{height:10px;background:var(--chip);border-radius:999px;overflow:hidden}
+.bar{height:12px;background:var(--chip);border-radius:999px;overflow:hidden}
 .bar>span{display:block;height:100%;border-radius:999px}
 .catrow{display:grid;grid-template-columns:150px 1fr 90px 48px;gap:10px;align-items:center;padding:6px 0;font-size:14px}
 .catname{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sw{width:10px;height:10px;border-radius:3px;flex:none}
+.sw{width:11px;height:11px;border-radius:50%;flex:none}
 table{width:100%;border-collapse:collapse}
 .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 th{font-size:12px;font-weight:600;color:var(--ink2);text-align:left;padding:8px;border-bottom:1px solid var(--line)}
@@ -73,28 +97,29 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .tx .d{font-size:12.5px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tx .amt{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;min-width:84px}
 .tx .amt.credit{color:var(--good)}
-.catsel{border:0;background:var(--chip);border-radius:999px;padding:4px 8px;font-size:12.5px;max-width:150px}
+.catsel{border:0;background:var(--chip);border-radius:var(--radius-full);padding:4px 8px;font-size:12.5px;max-width:150px}
 .chip{display:inline-block;background:var(--chip);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--ink2)}
 .iconbtn{border:0;background:none;cursor:pointer;color:var(--ink3);padding:4px;border-radius:8px}
 .iconbtn:hover{background:var(--chip);color:var(--ink)}
 .iconbtn svg{width:16px;height:16px;display:block}
 .empty{text-align:center;padding:40px 20px;color:var(--ink2)}
-.drop{border:2px dashed var(--line);border-radius:var(--radius);padding:28px;text-align:center;cursor:pointer;transition:.15s}
+.drop{border:2.5px dashed color-mix(in srgb,var(--brand) 35%,var(--line));background:color-mix(in srgb,var(--sun-soft) 45%,var(--card));border-radius:var(--radius);padding:28px;text-align:center;cursor:pointer;transition:.15s}
 .drop:hover,.drop.over{border-color:var(--brand);background:var(--brand2)}
-.ins{border-left:4px solid var(--ink3)}
+.ins{border-left:5px solid var(--ink3)}
 .ins.high{border-left-color:var(--bad)} .ins.med{border-left-color:var(--warn)} .ins.low{border-left-color:var(--brand)}
 .ins .save{font-size:20px;font-weight:700;color:var(--good)}
 .ins ul{margin:8px 0 0;padding-left:18px} .ins li{margin:2px 0}
 .store{cursor:pointer}
 .store:hover{background:var(--chip)}
-.fab{position:fixed;right:22px;bottom:22px;width:56px;height:56px;border-radius:50%;border:0;background:var(--brand);color:var(--on);font-size:30px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.2);z-index:30}
-#modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.fab{position:fixed;right:22px;bottom:22px;width:60px;height:60px;border-radius:50%;border:3px solid var(--card);background:var(--brand);color:var(--on);font-size:32px;line-height:1;cursor:pointer;box-shadow:var(--shadow-high);z-index:30;transition:transform .1s}
+.fab:hover{transform:scale(1.06) rotate(90deg)}
+#modal{position:fixed;inset:0;background:color-mix(in srgb,#1d1c11 45%,transparent);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 #modal.show{display:flex}
-#modal .card{width:100%;max-width:460px;max-height:90vh;overflow:auto}
-#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;display:none;max-width:90vw}
+#modal .card{box-shadow:var(--shadow-high);width:100%;max-width:460px;max-height:90vh;overflow:auto}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:var(--radius-full);box-shadow:var(--shadow-high);font-size:14px;z-index:60;display:none;max-width:90vw}
 #toast.show{display:block}
-.seg{display:inline-flex;background:var(--chip);border-radius:10px;padding:3px}
-.seg button{border:0;background:none;padding:5px 11px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--ink2)}
+.seg{display:inline-flex;background:var(--chip);border-radius:var(--radius-full);padding:3px}
+.seg button{border:0;background:none;padding:5px 12px;border-radius:var(--radius-full);cursor:pointer;font-size:13px;color:var(--ink2)}
 .seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--shadow)}
 .stack{display:flex;height:22px;border-radius:8px;overflow:hidden}
 .stack>span{display:flex;align-items:center;justify-content:center;font-size:11.5px;color:#fff;font-weight:600;white-space:nowrap;overflow:hidden}
@@ -103,7 +128,7 @@ svg text{fill:var(--ink2);font-size:11px}
 details summary{cursor:pointer;color:var(--brand);font-weight:500}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .cal-h{font-size:11px;color:var(--ink3);text-align:center;padding:2px 0}
-.cal-d{min-height:64px;border:1px solid var(--line);border-radius:8px;padding:3px;overflow:hidden;display:flex;flex-direction:column;gap:2px}
+.cal-d{min-height:64px;border:1px solid var(--line);border-radius:12px;padding:3px;overflow:hidden;display:flex;flex-direction:column;gap:2px}
 .cal-d.today{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
 .cal-b{font-size:10.5px;line-height:1.3;color:#fff;border-radius:4px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .morebtn{display:flex;gap:12px;align-items:center;text-align:left;cursor:pointer;font:inherit;color:inherit}
@@ -111,11 +136,14 @@ details summary{cursor:pointer;color:var(--brand);font-weight:500}
 .btn svg{width:16px;height:16px;vertical-align:-3px;margin-right:2px}
 input[type=range],input[type=checkbox]{accent-color:var(--brand)}
 .tagchip{background:var(--brand2);color:var(--brand)}
+/* narrower windows: drop the second word of the name, then show the menu as icons (the name stays as a tooltip) */
+@media (max-width:1260px) and (min-width:761px){.brand span{display:none} .topbar{gap:10px} .navbtn{padding:8px 9px}}
+@media (max-width:1130px) and (min-width:761px){#nav .navbtn span{display:none} #nav .navbtn{padding:9px 11px} #nav .navbtn.active span{display:inline}}
 @media (max-width:900px){.g4{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:1fr} .g2{grid-template-columns:1fr}}
 @media (max-width:760px){
   #nav{display:none} .topbar{padding:10px 14px}
   main{padding:14px 12px 110px}
-  #bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);z-index:20;padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+  #bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:20;padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
   #bnav .navbtn{flex-direction:column;gap:2px;font-size:11px;padding:6px 0;justify-content:center;min-width:0;overflow:hidden}
   #bnav .navbtn svg{width:21px;height:21px}
   .fab{bottom:calc(78px + env(safe-area-inset-bottom));right:16px}
@@ -132,7 +160,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--brand)}
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0f766e"/><path d="M8 21l5-6 4 4 7-9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Budgie Budget</div>
+  <div class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="26" fill="#dcf1ff"/><circle cx="82" cy="20" r="7" fill="#fff6c2"/><path d="M14 86 Q50 80 88 86" stroke="#c4955f" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M62 72 L80 96 L71 97 L55 78 Z" fill="#3f8fd6"/><ellipse cx="53" cy="60" rx="23" ry="26" fill="#79d35a" transform="rotate(-12 53 60)"/><ellipse cx="47" cy="67" rx="12.5" ry="15" fill="#a8ea86" transform="rotate(-12 47 67)"/><path d="M57 45 Q78 49 74 76 Q63 74 57 63 Z" fill="#f6dc63"/><path d="M61 52 q4 3 9 2 M61 58 q5 3 10 2 M62 64 q4 3 9 2" stroke="#2f3a24" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="44" cy="35" r="20" fill="#ffe55c"/><path d="M50 19 q5 2 8 6 M53 26 q4 2 6 6 M54 32 q3 2 4 5" stroke="#2f3a24" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="37" cy="32" r="4.4" fill="#1d1c11"/><circle cx="38.5" cy="30.5" r="1.5" fill="#fff"/><path d="M26 36.5 q4 -3.5 8.5 0 q-4 2.2 -8.5 0 Z" fill="#5b8ff0"/><path d="M27 38.5 q4 1.6 7.5 0 q0.5 6 -4.5 8 q-3.5 -3 -3 -8 Z" fill="#f2a93b"/><circle cx="39" cy="45" r="3.4" fill="#7b6cf0"/><ellipse cx="47.5" cy="41.5" rx="3.4" ry="2.1" fill="#ff9fb3" opacity=".8"/><path d="M45 86 v-5 M53 86 v-5" stroke="#f08aa0" stroke-width="3" stroke-linecap="round"/></svg><div><b>Budgie</b> <span>Budget</span></div></div>
   <nav id="nav"></nav>
   <button class="sync-pill" id="syncPill" data-act="go" data-view="sync"><span class="dot"></span><span id="syncTxt">Local only</span></button>
 </header>
@@ -197,23 +225,23 @@ const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 /* ================= categories ================= */
 // [name, color, kind: 1=need 2=want 0=excluded, keywords]
 const CATS = [
-  ['Payment', '#64748b', 0, ['PAYMENT THANK YOU','AUTOMATIC PAYMENT','AUTOPAY','ONLINE PAYMENT','PAYMENT - THANK','MOBILE PAYMENT']],
-  ['Fees & Interest', '#dc2626', 2, ['INTEREST CHARGE','PURCHASE INTEREST','LATE FEE','ANNUAL MEMBERSHIP FEE','ANNUAL FEE','FOREIGN TRANSACTION FEE','FOREIGN TRANS','CASH ADVANCE FEE','BALANCE TRANSFER FEE','RETURNED PAYMENT','OVERLIMIT']],
-  ['Subscriptions', '#7c3aed', 2, ['NETFLIX','SPOTIFY','HULU','DISNEY PLUS','DISNEYPLUS','DISNEY+','HBO','MAX.COM','YOUTUBE','APPLE.COM','GOOGLE *','GOOGLE STORAGE','GOOGLE ONE','PRIME VIDEO','AMAZON PRIME','PRIME MEMBERSHIP','AMZN PRIME','AUDIBLE','KINDLE UNLTD','PARAMOUNT','PEACOCK','SIRIUSXM','SIRIUS','PATREON','OPENAI','CHATGPT','ADOBE','MICROSOFT','XBOX','PLAYSTATION','NINTENDO','ICLOUD','DROPBOX','NYTIMES','PELOTON','SLING','FUBO','CRUNCHYROLL','MEMBERSHIP','SUBSCRIPTION','RECURRING']],
-  ['Coffee', '#92400e', 2, ['STARBUCKS','DUNKIN','DUTCH BROS','PEET','COFFEE','ESPRESSO','TIM HORTONS','CARIBOU','SCOOTERS']],
-  ['Dining & Takeout', '#ea580c', 2, ['DOORDASH','DD *','UBER EATS','UBEREATS','GRUBHUB','POSTMATES','MCDONALD','CHICK-FIL-A','CHICKFILA','TACO BELL','WENDY','BURGER','PIZZA','DOMINO','CHIPOTLE','SUBWAY','PANERA','GRILL','RESTAURANT','DINER','SONIC DRIVE','WINGSTOP','OLIVE GARDEN','APPLEBEE','CHILI','KFC','POPEYES','ARBY','PANDA EXPRESS','JIMMY JOHN','JERSEY MIKE','FIVE GUYS','CRACKER BARREL','IHOP','DENNY','WAFFLE HOUSE','BUFFALO WILD','OUTBACK','TEXAS ROADHOUSE','RED ROBIN','CULVER','WHATABURGER','IN-N-OUT','ZAXBY','RAISING CANE','QDOBA','STEAK','SUSHI','TACO','BBQ','KITCHEN','TAVERN','EATERY','BISTRO','TST*','TST *','DAIRY QUEEN','BASKIN','SMOOTHIE','CRUMBL','BAKERY','DONUT','CAFE','DELI','NOODLE','PHO ','RAMEN','WINGS','CANTINA','JACK IN THE BOX','CARLS JR','CARL\'S JR','HARDEE','BOJANGLES','LITTLE CAESARS','PAPA JOHN','STEAK N SHAKE','PORTILLO','SHAKE SHACK','SWEETGREEN','CAVA','MOD PIZZA','BLAZE PIZZA','DAVE\'S HOT']],
-  ['Groceries', '#16a34a', 1, ['KROGER','ALDI','PUBLIX','SAFEWAY','WHOLE FOODS','WHOLEFDS','WHOLE FDS','TRADER JOE','COSTCO','H-E-B','HEB ','MEIJER','WEGMANS','FOOD LION','GIANT EAGLE','GIANT FOOD','SPROUTS','GROCERY','GROCERIES','SUPERMARKET','HY-VEE','WINCO','HARRIS TEETER','STOP & SHOP','SHOPRITE','INGLES','PIGGLY','FRESH MARKET','LIDL','SAVE A LOT','FOOD 4 LESS','RALPHS','ALBERTSONS','VONS','JEWEL','SAM\'S CLUB','SAMSCLUB','SAMS CLUB','BJS WHOLESALE','BJ\'S WHOLESALE','INSTACART','FOOD CITY','WINN-DIXIE','WINN DIXIE','SMITHS','FRED MEYER','KING SOOPERS','MARKET BASKET','HANNAFORD','FOOD MART','SUPERCENTER']],
-  ['Utilities & Phone', '#0284c7', 1, ['VERIZON','AT&T','ATT*','T-MOBILE','TMOBILE','COMCAST','XFINITY','SPECTRUM','COX COMM','ELECTRIC','ENERGY','POWER','WATER','SEWER','DUKE','DOMINION','INTERNET','MINT MOBILE','CRICKET','BOOST MOBILE','GOOGLE FI','WASTE','UTILIT','GAS CO','NATURAL GAS','PROPANE']],
-  ['Gas & Auto', '#0891b2', 1, ['SHELL','EXXON','MOBIL ','EXXONMOBIL','CHEVRON','BP#','BP ','MARATHON','SPEEDWAY','WAWA','SUNOCO','CIRCLE K','QUIKTRIP','QT ','RACETRAC','RACEWAY','VALERO','CITGO','SHEETZ','CASEY','PILOT','LOVE\'S','KWIK','MURPHY','FUEL','GAS','AUTOZONE','ADVANCE AUTO','O\'REILLY','OREILLY','JIFFY LUBE','VALVOLINE','CAR WASH','DISCOUNT TIRE','TIRE','PARKING','TOLL','E-ZPASS','EZPASS','SUNPASS','DMV','GEICO','PROGRESSIVE','STATE FARM','ALLSTATE','7-ELEVEN','HOLIDAY STATION','KUM & GO','THORNTONS','GULF']],
-  ['Health & Fitness', '#db2777', 1, ['CVS','WALGREENS','PHARMACY','RITE AID','DENTAL','DENTIST','MEDICAL','DOCTOR','HOSPITAL','CLINIC','HEALTH','OPTOMETR','VISION','LABCORP','QUEST DIAG','URGENT CARE','PEDIATRIC','ORTHO','PLANET FITNESS','GYM','YMCA','FITNESS','ORANGETHEORY','CHIROPRACT','THERAPY','MD ','DDS']],
-  ['Travel', '#2563eb', 2, ['AIRLINE','AIRLINES','DELTA AIR','UNITED AIR','UNITED 0','AMERICAN AIR','AA ','SOUTHWEST','SPIRIT AIR','FRONTIER','JETBLUE','ALASKA AIR','HOTEL','MARRIOTT','HILTON','HYATT','HOLIDAY INN','HAMPTON','AIRBNB','VRBO','EXPEDIA','BOOKING.COM','PRICELINE','UBER TRIP','UBER *TRIP','UBER* TRIP','LYFT','HERTZ','ENTERPRISE RENT','AVIS','BUDGET RENT','TRAVEL','AIRPORT','INN ','RESORT','CRUISE']],
-  ['Entertainment', '#c026d3', 2, ['AMC ','CINEMA','THEATER','THEATRE','REGAL','FANDANGO','TICKETMASTER','STUBHUB','SEATGEEK','STEAM','STEAMGAMES','EPIC GAMES','GAMESTOP','BOWL','GOLF','CONCERT','MUSEUM','ZOO','EVENTBRITE','DAVE & BUSTER','TOPGOLF','BAR ','BREWING','BREWERY','WINERY','LIQUOR','SPIRITS','TOTAL WINE','ABC STORE','WINE ','ARCADE','TRAMPOLINE','SKATE']],
-  ['Home', '#a16207', 1, ['HOME DEPOT','LOWE\'S','LOWES','MENARDS','ACE HARDWARE','IKEA','WAYFAIR','BED BATH','HARDWARE','FURNITURE','RENT ','MORTGAGE','HOA','PEST','LAWN','PLUMB','HVAC','ROOFING','STORAGE']],
-  ['Kids & Pets', '#65a30d', 1, ['PETSMART','PETCO','CHEWY','VETERINAR','VET ','ANIMAL','PET ','DAYCARE','CHILDCARE','SCHOOL','TOYS','CARTER','CHILDREN','KIDS','TUITION']],
-  ['Shopping', '#e11d48', 2, ['AMAZON','AMZN','TARGET','WALMART','WAL-MART','WM SUPER','WALMART.COM','BEST BUY','BESTBUY','EBAY','ETSY','TJ MAXX','TJMAXX','T.J. MAXX','MARSHALLS','HOMEGOODS','KOHL','OLD NAVY','ROSS','NORDSTROM','MACY','DOLLAR TREE','DOLLAR GENERAL','DOLLAR GENERA','FAMILY DOLLAR','FIVE BELOW','SHEIN','TEMU','NIKE','ULTA','SEPHORA','BATH & BODY','MICHAELS','HOBBY LOBBY','JOANN','DICK\'S','DICKS SPORTING','ACADEMY','APPLE STORE','GAP','H&M','ZARA','BURLINGTON','SAMSUNG','BIG LOTS','OLLIE','KIRKLANDS','AMERICAN EAGLE','FOOT LOCKER','SHOP','STORE','OUTLET','BOUTIQUE','MALL']],
-  ['Personal & Services', '#0d9488', 2, ['SALON','BARBER','SPA ','NAIL','HAIR','DRY CLEAN','CLEANERS','LAUNDRY','VENMO','PAYPAL','CASH APP','ZELLE','POST OFFICE','USPS','UPS STORE','FEDEX','DONATION','CHURCH','CHARITY','GOFUNDME','TAX','LEGAL','ATTORNEY','INSURANCE']],
-  ['Business', '#475569', 0, []],
-  ['Other', '#94a3b8', 2, []],
+  ['Payment', '#8d8a78', 0, ['PAYMENT THANK YOU','AUTOMATIC PAYMENT','AUTOPAY','ONLINE PAYMENT','PAYMENT - THANK','MOBILE PAYMENT']],
+  ['Fees & Interest', '#e0574c', 2, ['INTEREST CHARGE','PURCHASE INTEREST','LATE FEE','ANNUAL MEMBERSHIP FEE','ANNUAL FEE','FOREIGN TRANSACTION FEE','FOREIGN TRANS','CASH ADVANCE FEE','BALANCE TRANSFER FEE','RETURNED PAYMENT','OVERLIMIT']],
+  ['Subscriptions', '#8a6cf0', 2, ['NETFLIX','SPOTIFY','HULU','DISNEY PLUS','DISNEYPLUS','DISNEY+','HBO','MAX.COM','YOUTUBE','APPLE.COM','GOOGLE *','GOOGLE STORAGE','GOOGLE ONE','PRIME VIDEO','AMAZON PRIME','PRIME MEMBERSHIP','AMZN PRIME','AUDIBLE','KINDLE UNLTD','PARAMOUNT','PEACOCK','SIRIUSXM','SIRIUS','PATREON','OPENAI','CHATGPT','ADOBE','MICROSOFT','XBOX','PLAYSTATION','NINTENDO','ICLOUD','DROPBOX','NYTIMES','PELOTON','SLING','FUBO','CRUNCHYROLL','MEMBERSHIP','SUBSCRIPTION','RECURRING']],
+  ['Coffee', '#a8754b', 2, ['STARBUCKS','DUNKIN','DUTCH BROS','PEET','COFFEE','ESPRESSO','TIM HORTONS','CARIBOU','SCOOTERS']],
+  ['Dining & Takeout', '#f08a3c', 2, ['DOORDASH','DD *','UBER EATS','UBEREATS','GRUBHUB','POSTMATES','MCDONALD','CHICK-FIL-A','CHICKFILA','TACO BELL','WENDY','BURGER','PIZZA','DOMINO','CHIPOTLE','SUBWAY','PANERA','GRILL','RESTAURANT','DINER','SONIC DRIVE','WINGSTOP','OLIVE GARDEN','APPLEBEE','CHILI','KFC','POPEYES','ARBY','PANDA EXPRESS','JIMMY JOHN','JERSEY MIKE','FIVE GUYS','CRACKER BARREL','IHOP','DENNY','WAFFLE HOUSE','BUFFALO WILD','OUTBACK','TEXAS ROADHOUSE','RED ROBIN','CULVER','WHATABURGER','IN-N-OUT','ZAXBY','RAISING CANE','QDOBA','STEAK','SUSHI','TACO','BBQ','KITCHEN','TAVERN','EATERY','BISTRO','TST*','TST *','DAIRY QUEEN','BASKIN','SMOOTHIE','CRUMBL','BAKERY','DONUT','CAFE','DELI','NOODLE','PHO ','RAMEN','WINGS','CANTINA','JACK IN THE BOX','CARLS JR','CARL\'S JR','HARDEE','BOJANGLES','LITTLE CAESARS','PAPA JOHN','STEAK N SHAKE','PORTILLO','SHAKE SHACK','SWEETGREEN','CAVA','MOD PIZZA','BLAZE PIZZA','DAVE\'S HOT']],
+  ['Groceries', '#3fae5a', 1, ['KROGER','ALDI','PUBLIX','SAFEWAY','WHOLE FOODS','WHOLEFDS','WHOLE FDS','TRADER JOE','COSTCO','H-E-B','HEB ','MEIJER','WEGMANS','FOOD LION','GIANT EAGLE','GIANT FOOD','SPROUTS','GROCERY','GROCERIES','SUPERMARKET','HY-VEE','WINCO','HARRIS TEETER','STOP & SHOP','SHOPRITE','INGLES','PIGGLY','FRESH MARKET','LIDL','SAVE A LOT','FOOD 4 LESS','RALPHS','ALBERTSONS','VONS','JEWEL','SAM\'S CLUB','SAMSCLUB','SAMS CLUB','BJS WHOLESALE','BJ\'S WHOLESALE','INSTACART','FOOD CITY','WINN-DIXIE','WINN DIXIE','SMITHS','FRED MEYER','KING SOOPERS','MARKET BASKET','HANNAFORD','FOOD MART','SUPERCENTER']],
+  ['Utilities & Phone', '#3d97e0', 1, ['VERIZON','AT&T','ATT*','T-MOBILE','TMOBILE','COMCAST','XFINITY','SPECTRUM','COX COMM','ELECTRIC','ENERGY','POWER','WATER','SEWER','DUKE','DOMINION','INTERNET','MINT MOBILE','CRICKET','BOOST MOBILE','GOOGLE FI','WASTE','UTILIT','GAS CO','NATURAL GAS','PROPANE']],
+  ['Gas & Auto', '#22a9b0', 1, ['SHELL','EXXON','MOBIL ','EXXONMOBIL','CHEVRON','BP#','BP ','MARATHON','SPEEDWAY','WAWA','SUNOCO','CIRCLE K','QUIKTRIP','QT ','RACETRAC','RACEWAY','VALERO','CITGO','SHEETZ','CASEY','PILOT','LOVE\'S','KWIK','MURPHY','FUEL','GAS','AUTOZONE','ADVANCE AUTO','O\'REILLY','OREILLY','JIFFY LUBE','VALVOLINE','CAR WASH','DISCOUNT TIRE','TIRE','PARKING','TOLL','E-ZPASS','EZPASS','SUNPASS','DMV','GEICO','PROGRESSIVE','STATE FARM','ALLSTATE','7-ELEVEN','HOLIDAY STATION','KUM & GO','THORNTONS','GULF']],
+  ['Health & Fitness', '#e3609f', 1, ['CVS','WALGREENS','PHARMACY','RITE AID','DENTAL','DENTIST','MEDICAL','DOCTOR','HOSPITAL','CLINIC','HEALTH','OPTOMETR','VISION','LABCORP','QUEST DIAG','URGENT CARE','PEDIATRIC','ORTHO','PLANET FITNESS','GYM','YMCA','FITNESS','ORANGETHEORY','CHIROPRACT','THERAPY','MD ','DDS']],
+  ['Travel', '#5a86ee', 2, ['AIRLINE','AIRLINES','DELTA AIR','UNITED AIR','UNITED 0','AMERICAN AIR','AA ','SOUTHWEST','SPIRIT AIR','FRONTIER','JETBLUE','ALASKA AIR','HOTEL','MARRIOTT','HILTON','HYATT','HOLIDAY INN','HAMPTON','AIRBNB','VRBO','EXPEDIA','BOOKING.COM','PRICELINE','UBER TRIP','UBER *TRIP','UBER* TRIP','LYFT','HERTZ','ENTERPRISE RENT','AVIS','BUDGET RENT','TRAVEL','AIRPORT','INN ','RESORT','CRUISE']],
+  ['Entertainment', '#bd62dc', 2, ['AMC ','CINEMA','THEATER','THEATRE','REGAL','FANDANGO','TICKETMASTER','STUBHUB','SEATGEEK','STEAM','STEAMGAMES','EPIC GAMES','GAMESTOP','BOWL','GOLF','CONCERT','MUSEUM','ZOO','EVENTBRITE','DAVE & BUSTER','TOPGOLF','BAR ','BREWING','BREWERY','WINERY','LIQUOR','SPIRITS','TOTAL WINE','ABC STORE','WINE ','ARCADE','TRAMPOLINE','SKATE']],
+  ['Home', '#c99a2e', 1, ['HOME DEPOT','LOWE\'S','LOWES','MENARDS','ACE HARDWARE','IKEA','WAYFAIR','BED BATH','HARDWARE','FURNITURE','RENT ','MORTGAGE','HOA','PEST','LAWN','PLUMB','HVAC','ROOFING','STORAGE']],
+  ['Kids & Pets', '#7cb83a', 1, ['PETSMART','PETCO','CHEWY','VETERINAR','VET ','ANIMAL','PET ','DAYCARE','CHILDCARE','SCHOOL','TOYS','CARTER','CHILDREN','KIDS','TUITION']],
+  ['Shopping', '#ef5f7d', 2, ['AMAZON','AMZN','TARGET','WALMART','WAL-MART','WM SUPER','WALMART.COM','BEST BUY','BESTBUY','EBAY','ETSY','TJ MAXX','TJMAXX','T.J. MAXX','MARSHALLS','HOMEGOODS','KOHL','OLD NAVY','ROSS','NORDSTROM','MACY','DOLLAR TREE','DOLLAR GENERAL','DOLLAR GENERA','FAMILY DOLLAR','FIVE BELOW','SHEIN','TEMU','NIKE','ULTA','SEPHORA','BATH & BODY','MICHAELS','HOBBY LOBBY','JOANN','DICK\'S','DICKS SPORTING','ACADEMY','APPLE STORE','GAP','H&M','ZARA','BURLINGTON','SAMSUNG','BIG LOTS','OLLIE','KIRKLANDS','AMERICAN EAGLE','FOOT LOCKER','SHOP','STORE','OUTLET','BOUTIQUE','MALL']],
+  ['Personal & Services', '#2fae93', 2, ['SALON','BARBER','SPA ','NAIL','HAIR','DRY CLEAN','CLEANERS','LAUNDRY','VENMO','PAYPAL','CASH APP','ZELLE','POST OFFICE','USPS','UPS STORE','FEDEX','DONATION','CHURCH','CHARITY','GOFUNDME','TAX','LEGAL','ATTORNEY','INSURANCE']],
+  ['Business', '#6c7891', 0, []],
+  ['Other', '#aaa694', 2, []],
 ];
 // Short keywords that are also parts of other words (GASTONIA, CARLSBAD, BOWLING GREEN…) must match as whole words
 const WHOLE = new Set(['GAS','BOWL','WATER','POWER','TOLL','GULF','HOA','ROSS','GAP','TAX','MALL','SHOP','STORE','HAIR','NAIL','PILOT','KWIK','CASEY','DUKE','CHILI','TACO','STEAK','WINGS','DELI','CAFE','ZOO','GOLF','SKATE','ACADEMY','HAMPTON','FRONTIER','ENTERPRISE RENT','AVIS','TIRE','FUEL','VISION','HEALTH','ORTHO','ANIMAL','TOYS','CARTER','KIDS','SCHOOL','MARATHON','SPEEDWAY','MURPHY','DOMINION','SPECTRUM','ENERGY','ELECTRIC','LAWN','PEST','DINER','GRILL','BURGER','PIZZA','SUSHI','BBQ','KITCHEN','TAVERN','DONUT','BAKERY','NOODLE','RAMEN','CANTINA','TRAVEL','RESORT','CRUISE','AIRPORT','THEATER','THEATRE','CINEMA','CONCERT','MUSEUM','ARCADE','SPIRITS','LIQUOR','OUTLET','BOUTIQUE','INSURANCE','LEGAL','CHURCH','CHARITY','LAUNDRY','CLEANERS','SALON','BARBER','STORAGE','FURNITURE','HARDWARE','DAYCARE','CHILDCARE','CHILDREN','TUITION','STEAM','REGAL','SONIC DRIVE','SUBWAY','DUTCH BROS','CARIBOU','SCOOTERS','ESPRESSO','COFFEE']);
@@ -330,9 +358,9 @@ const VIEWS_META = [['home', 'Home', 'home', 'This month at a glance'], ['tx', '
   ['money', 'Accounts', 'bank', 'Balances, net worth, emergency fund, debts'], ['biz', 'Business', 'brief', 'Freelance income, expenses and tax'], ['stores', 'Stores', 'store', 'Where you shop'], ['insights', 'Insights', 'bulb', 'Tips and unnecessary purchases'], ['import', 'Import', 'upload', 'Bank and card statements'], ['plan', 'Income', 'plan', 'Pay, budgets and fun money'], ['whatif', 'What if', 'wand', 'Try changes before you make them'], ['year', 'Year', 'chart', 'Year in review and tax export'], ['sync', 'Sync', 'sync', 'Your file, password, backup']];
 const DESK_NAV = ['home', 'tx', 'bills', 'goals', 'money', 'biz', 'insights', 'import'];
 const PHONE_NAV = ['home', 'tx', 'bills', 'goals'];
-const NAV_OF = {review: 'insights', checkin: 'home'};
+const NAV_OF = {review: 'insights', checkin: 'home', dups: 'tx'};
 const ui = {view: 'home', month: null, tx: {month: '', cat: '', person: '', q: '', tag: '', limit: 300}, stores: {q: '', period: '12', open: null}, ins: {range: 3}, imp: null, bills: {month: null}, ck: null};
-const navBtn = ([v, l, i]) => `<button class="navbtn" data-act="go" data-view="${v}">${icon(i)}<span>${l}</span></button>`;
+const navBtn = ([v, l, i]) => `<button class="navbtn" data-act="go" data-view="${v}" title="${l}">${icon(i)}<span>${l}</span></button>`;
 $('#nav').innerHTML = [...VIEWS_META.filter(v => DESK_NAV.includes(v[0])), ['more', 'More', 'more']].map(navBtn).join(''); $('#bnav').innerHTML = [...VIEWS_META.filter(v => PHONE_NAV.includes(v[0])), ['more', 'More', 'more']].map(navBtn).join('');
 function go(v) { ui.view = v; history.replaceState(null, '', '#' + v); render(); window.scrollTo(0, 0); }
 function render() {
@@ -382,7 +410,7 @@ VIEWS.home = () => {
     <div class="card stat"><div class="lbl">Left over</div><div class="val ${net >= 0 ? 'pos' : 'neg'}">${money0(net)}</div><div class="sub">${inc ? `Savings rate ${(net / inc * 100).toFixed(0)}%` : 'Add income on the Income tab'}</div></div>
     <div class="card stat"><div class="lbl">Purchases</div><div class="val">${purchases.length}</div><div class="sub">Avg ${money(purchases.length ? sum(purchases, t => t.amount) / purchases.length : 0)}${biggest ? ` · Largest ${money0(biggest.amount)}` : ''}</div></div>
   </div>
-  <div class="card" style="margin-top:16px"><div class="row"><h2>Income vs spending, last 12 months</h2><span class="spacer"></span><span class="small faint"><span class="sw" style="display:inline-block;background:var(--brand)"></span> Spending &nbsp; <span style="color:var(--warn)">●</span> Income · click a bar to open that month</span></div>${trendChart(m)}</div>
+  <div class="card" style="margin-top:16px"><div class="row"><h2>Income vs spending, last 12 months</h2><span class="spacer"></span><span class="small faint"><span class="sw" style="display:inline-block;background:var(--brand)"></span> Spending &nbsp; <span style="color:var(--sky)">●</span> Income · click a bar to open that month</span></div>${trendChart(m)}</div>
   <div class="grid g2" style="margin-top:16px">
     <div class="card"><h2>Where the money went</h2>
       ${cats.length ? cats.map(([c, v]) => `<div class="catrow"><div class="catname"><span class="sw" style="background:${catColor(c)}"></span>${esc(c)}</div><div class="bar"><span style="width:${Math.max(0, v / maxCat * 100)}%;background:${catColor(c)}"></span></div><div class="num">${money0(v)}</div><div class="num faint small pct">${sp ? (v / sp * 100).toFixed(0) : 0}%</div></div>`).join('') : '<div class="empty">No spending this month yet.</div>'}
@@ -423,16 +451,17 @@ function trendChart(end) {
   const bars = ms.map((m, i) => { const x = L + i * cw + cw * .18, w = cw * .64, h = H - B - y(sp[i]);
     return `<g data-act="pickMonth" data-m="${m}" style="cursor:pointer"><rect x="${L + i * cw}" y="${T}" width="${cw}" height="${H - T - B}" fill="transparent"/><rect x="${x}" y="${y(sp[i])}" width="${w}" height="${Math.max(0, h)}" rx="4" fill="var(--brand)" opacity="${m === end ? 1 : .45}"><title>${monthLabel(m)}: spent ${money(sp[i])}, income ${money(inc[i])}</title></rect><text x="${x + w / 2}" y="${H - 8}" text-anchor="middle" style="${m === end ? 'font-weight:700;fill:var(--ink)' : ''}">${MONTHS[+m.slice(5) - 1]}</text></g>`; }).join('');
   const pts = inc.map((v, i) => [L + i * cw + cw / 2, y(v)]);
-  const line = inc.some(v => v) ? `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--warn)" stroke-width="2.5"/>${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--warn)"/>`).join('')}` : '';
+  const line = inc.some(v => v) ? `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--sky)" stroke-width="2.5"/>${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--sky)"/>`).join('')}` : '';
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" class="trend" style="max-height:260px">${g}${bars}${line}</svg>`;
 }
 function welcome() {
-  return `<div class="card empty" style="padding:48px 24px">
-    <h1>Welcome to Budgie Budget</h1>
+  return `<div class="card empty" style="padding:40px 24px">
+    <svg viewBox="0 0 100 100" style="width:120px;height:120px;filter:drop-shadow(0 6px 10px #1d1c111f)" aria-hidden="true"><rect width="100" height="100" rx="26" fill="#dcf1ff"/><circle cx="82" cy="20" r="7" fill="#fff6c2"/><path d="M14 86 Q50 80 88 86" stroke="#c4955f" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M62 72 L80 96 L71 97 L55 78 Z" fill="#3f8fd6"/><ellipse cx="53" cy="60" rx="23" ry="26" fill="#79d35a" transform="rotate(-12 53 60)"/><ellipse cx="47" cy="67" rx="12.5" ry="15" fill="#a8ea86" transform="rotate(-12 47 67)"/><path d="M57 45 Q78 49 74 76 Q63 74 57 63 Z" fill="#f6dc63"/><path d="M61 52 q4 3 9 2 M61 58 q5 3 10 2 M62 64 q4 3 9 2" stroke="#2f3a24" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="44" cy="35" r="20" fill="#ffe55c"/><path d="M50 19 q5 2 8 6 M53 26 q4 2 6 6 M54 32 q3 2 4 5" stroke="#2f3a24" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="37" cy="32" r="4.4" fill="#1d1c11"/><circle cx="38.5" cy="30.5" r="1.5" fill="#fff"/><path d="M26 36.5 q4 -3.5 8.5 0 q-4 2.2 -8.5 0 Z" fill="#5b8ff0"/><path d="M27 38.5 q4 1.6 7.5 0 q0.5 6 -4.5 8 q-3.5 -3 -3 -8 Z" fill="#f2a93b"/><circle cx="39" cy="45" r="3.4" fill="#7b6cf0"/><ellipse cx="47.5" cy="41.5" rx="3.4" ry="2.1" fill="#ff9fb3" opacity=".8"/><path d="M45 86 v-5 M53 86 v-5" stroke="#f08aa0" stroke-width="3" stroke-linecap="round"/></svg>
+    <h1 style="margin-top:14px;color:var(--ink)">Welcome to Budgie Budget</h1>
     <p class="muted" style="max-width:560px;margin:0 auto 20px">Start by adding your household income, then import a statement from your bank. Everything stays on your devices and in the one file you choose.</p>
     <div class="row" style="justify-content:center">
       <button class="btn primary" data-act="go" data-view="plan">1 · Add income</button>
-      <button class="btn primary" data-act="go" data-view="import">2 · Import a Chase statement</button>
+      <button class="btn primary" data-act="go" data-view="import">2 · Import a bank statement</button>
       <button class="btn" data-act="go" data-view="sync">3 · Save to a file (this computer or Google Drive)</button>
     </div>
     <p style="margin-top:24px"><button class="btn sm" data-act="demo">Try it with sample data first</button></p>
@@ -442,7 +471,7 @@ function welcome() {
 /* ---- transactions ---- */
 VIEWS.tx = () => {
   const f = ui.tx;
-  return `<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Spending</h1><span class="spacer"></span><button class="btn" data-act="go" data-view="review">${icon('search').replace('<svg', '<svg style="width:15px;height:15px;vertical-align:-2px;margin-right:4px"')}Find unnecessary purchases</button><button class="btn primary" data-act="addTx">+ Add purchase</button></div>
+  return `<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Spending</h1><span class="spacer"></span><button class="btn" data-act="go" data-view="review">${icon('search').replace('<svg', '<svg style="width:15px;height:15px;vertical-align:-2px;margin-right:4px"')}Find unnecessary purchases</button><button class="btn" data-act="go" data-view="dups">${icon('search').replace('<svg', '<svg style="width:15px;height:15px;vertical-align:-2px;margin-right:4px"')}Find duplicates</button><button class="btn primary" data-act="addTx">+ Add purchase</button></div>
   ${tagCard()}<div class="card">
     <div class="row">
       <input type="search" id="txQ" placeholder="Search store, city, description, note, tag…" value="${esc(f.q)}" data-inp="txQ" style="flex:2;min-width:200px">
@@ -661,6 +690,54 @@ function findUnneeded(txs, months) {
 // (always the last 3 months, and only spending that repeats: one-off finds don't free money every month)
 function unneededMonthly() { const end = defaultMonth(), ms = lastN(end, 3), txs = spendInMonths(ms), months = Math.max(1, ms.filter(m => txs.some(t => t.date.startsWith(m))).length);
   return sum(findUnneeded(txs, months).filter(f => !f.once && markOf(f.key) !== 'needed'), f => f.yearly) / 12; }
+/* ================= duplicates ================= */
+// Finds purchases that look charged or imported twice: the same store and amount within 3 days. Things that repeat on
+// purpose are left out: subscriptions, phone, internet and other bills, and anything charged on a regular schedule.
+// Stores (Amazon, Costco, groceries, restaurants…) are always checked, however often you shop there.
+const STORE_CATS = new Set(['Groceries', 'Shopping', 'Dining & Takeout', 'Coffee', 'Gas & Auto', 'Home', 'Kids & Pets', 'Travel', 'Personal & Services', 'Entertainment', 'Other', 'Business']);
+const STORE_RE = /AMAZON|AMZN|COSTCO|WALMART|WAL MART|TARGET|SAMS ?CLUB|BJS|KROGER|SAFEWAY|PUBLIX|ALDI|HOME DEPOT|LOWES|BEST BUY|EBAY|ETSY|TEMU|SHEIN|INSTACART|DOORDASH|UBER EATS|GRUBHUB|STARBUCKS/;
+function onSchedule(ts) {   // three or more charges a week, two weeks, a month or a year apart
+  if (ts.length < 3) return false;
+  const ds = ts.map(t => Date.parse(t.date) / 864e5).sort((a, b) => a - b), gaps = ds.slice(1).map((d, i) => d - ds[i]).sort((a, b) => a - b), med = gaps[gaps.length >> 1];
+  return [[6, 8], [13, 16], [26, 35], [85, 95], [350, 380]].some(([a, b]) => med >= a && med <= b);
+}
+function findDuplicates() {
+  const txs = liveTx().filter(t => isSpend(t) && t.amount > 0), byStore = {};
+  for (const t of txs) (byStore[mKey(t.merchant || t.rawDesc)] ||= []).push(t);
+  const billKeys = live(data.bills).map(b => b.key || mKey(b.name)).filter(k => k.length >= 3), out = [];
+  for (const [k, ts] of Object.entries(byStore)) {
+    const name = ts[0].merchant || ts[0].rawDesc, store = STORE_RE.test(k) || STORE_RE.test(mKey(ts[0].rawDesc)), cat = ts[0].category;
+    const repeats = !store && (cat === 'Subscriptions' || cat === 'Utilities & Phone' || billKeys.some(b => k.includes(b) || b.includes(k))
+      || (!STORE_CATS.has(cat) && onSchedule(ts)) || Object.values(ts.reduce((g, t) => ((g[t.amount.toFixed(2)] ||= []).push(t), g), {})).some(onSchedule) && !STORE_CATS.has(cat));
+    if (repeats) continue;
+    const byAmt = {}; for (const t of ts) (byAmt[t.amount.toFixed(2)] ||= []).push(t);
+    for (const group of Object.values(byAmt)) {
+      if (group.length < 2) continue;
+      group.sort((a, b) => a.date.localeCompare(b.date));
+      let cl = [group[0]];
+      const flush = () => { if (cl.length > 1) {
+        const ids = cl.map(t => t.id).sort(), key = 'dup:' + hash(ids.join(',')), sameDay = cl.every(t => t.date === cl[0].date);
+        const twiceImported = new Set(cl.map(t => t.rawDesc.toUpperCase())).size === 1 && new Set(cl.map(t => t.stmt || t.source || '')).size > 1;
+        out.push({key, txs: cl.slice(), name, amount: cl[0].amount, extra: cl[0].amount * (cl.length - 1), sev: twiceImported || sameDay ? 'high' : 'med',
+          why: twiceImported ? 'The same line came in from two different imports.' : sameDay ? `Charged ${cl.length} times on the same day.` : (n => `Charged ${cl.length} times within ${n} day${n === 1 ? '' : 's'}.`)(Math.round((Date.parse(cl[cl.length - 1].date) - Date.parse(cl[0].date)) / 864e5))}); } };
+      for (const t of group.slice(1)) { if ((Date.parse(t.date) - Date.parse(cl[cl.length - 1].date)) / 864e5 <= 3) cl.push(t); else { flush(); cl = [t]; } }
+      flush();
+    }
+  }
+  return out.sort((a, b) => (a.sev === 'high' ? 0 : 1) - (b.sev === 'high' ? 0 : 1) || b.txs[0].date.localeCompare(a.txs[0].date));
+}
+VIEWS.dups = () => {
+  const all = findDuplicates(), open = all.filter(d => markOf(d.key) !== 'ok'), okd = all.length - open.length;
+  const src = t => { const st = t.stmt && getLive(data.statements, t.stmt); return st ? esc(st.file || 'Imported statement') : t.source === 'import' ? 'Imported' : 'Added by hand'; };
+  return `<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Possible duplicates</h1><span class="spacer"></span><button class="btn" data-act="go" data-view="tx">← Spending</button></div>
+  <div class="card" style="margin-bottom:16px"><div class="small muted">The same store and amount charged within 3 days, or a statement line imported twice. Left out on purpose: subscriptions, phone, internet and other bills, and anything charged on a regular schedule (streaming, gym, rent). Stores like Amazon, Costco and the supermarket are always checked.</div>
+    ${open.length ? `<div style="margin-top:8px"><b>${open.length}</b> to look at · up to <b>${money(sum(open, d => d.extra))}</b> charged twice</div>` : ''}</div>
+  ${open.length ? open.map(d => `<div class="card ins ${d.sev}" style="margin-bottom:14px"><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(d.name)} · ${money(d.amount)} × ${d.txs.length}</h2><div class="small muted" style="margin-top:4px">${d.why}</div></div>
+      <button class="btn sm" data-act="mark" data-k="${d.key}" data-v="ok">Not a duplicate</button></div>
+      <table style="margin-top:8px">${d.txs.map(t => `<tr><td>${dateLabel(t.date)}<div class="small faint">${src(t)}${t.person ? ' · ' + esc(t.person) : ''}</div></td><td class="small faint hide-m" style="max-width:260px;overflow-wrap:anywhere">${esc(t.rawDesc)}</td><td class="num"><b>${money(t.amount)}</b></td><td class="num"><button class="btn sm danger" data-act="delTx" data-id="${t.id}">Delete</button></td></tr>`).join('')}</table></div>`).join('')
+    : `<div class="card empty"><div style="font-size:42px">🐦</div><h2 style="margin:8px 0 4px">No duplicates found</h2><div class="small">Nothing looks charged or imported twice.</div></div>`}
+  ${okd ? `<div class="small faint" style="text-align:center;margin-top:8px">${okd} marked "not a duplicate" · <button class="btn sm" data-act="dupReset">Show them again</button></div>` : ''}`;
+};
 VIEWS.review = () => {
   const {txs, months} = scanRange(), flags = findUnneeded(txs, months);
   const open = flags.filter(f => markOf(f.key) !== 'needed'), kept = flags.filter(f => markOf(f.key) === 'needed');
@@ -2276,6 +2353,7 @@ const ACT = {
   parsePaste: () => { const t = $('#pasteTxt').value; if (!t.trim()) return toast('Paste the statement text first'); prepareImport(parseStatementText(t.split(/\r?\n/)), 'Pasted statement text', ''); },
   impCancel: () => { ui.imp = null; ui.batch = null; render(); },
   batchCommit: () => commitBatch(),
+  dupReset: () => { for (const m of data.marks) if (m.id.startsWith('dup:') && !m.deleted) Object.assign(m, {v: '', deleted: true, updatedAt: now()}); save(); render(); },
   txYear: el => { const o = ui.tx.openYears || (ui.tx.openYears = {}); o[el.dataset.y] = !o[el.dataset.y]; renderTxList(); },
   yearSummary: el => { ui.year = el.dataset.y; go('year'); },
   batchBack: () => { ui.imp = null; render(); },
@@ -2305,7 +2383,7 @@ const ACT = {
     ACT.exportJson(null, null, 'family-budget.json');
   },
   exportJson: async (el, e, name) => { if (data.settings.pwSet && !crypt.key) return ACT.unlock(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([await sealText(JSON.stringify(data, null, 1))], {type: 'application/json'})); a.download = name || `family-budget-backup-${todayISO()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); },
-  mark: el => { const k = el.dataset.k, v = el.dataset.v, m = data.marks.find(x => x.id === k); if (m) Object.assign(m, {v, deleted: !v, updatedAt: now()}); else if (v) data.marks.push({id: k, v, updatedAt: now()}); save(); render(); if (v) toast(v === 'needed' ? 'Hidden. Find it under "marked as needed".' : 'Marked as not needed'); },
+  mark: el => { const k = el.dataset.k, v = el.dataset.v, m = data.marks.find(x => x.id === k); if (m) Object.assign(m, {v, deleted: !v, updatedAt: now()}); else if (v) data.marks.push({id: k, v, updatedAt: now()}); save(); render(); if (v) toast(v === 'ok' ? 'Marked as not a duplicate' : v === 'needed' ? 'Hidden. Find it under "marked as needed".' : 'Marked as not needed'); },
   goalNew: () => goalModal(null),
   goalEdit: el => goalModal(getLive(data.goals, el.dataset.id)),
   goalSave: el => { const name = $('#gN').value.trim(), cost = parseFloat($('#gC').value);

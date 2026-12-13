@@ -7,15 +7,15 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const ORIGIN = 'app://budget';
-const FILES = new Set(["index.html", "manifest.json", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable.png"]);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const FILES = new Set(["index.html", "manifest.json", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable.png", "fonts/outfit-latin-400-normal.woff2", "fonts/outfit-latin-500-normal.woff2", "fonts/outfit-latin-600-normal.woff2", "fonts/outfit-latin-700-normal.woff2"]);
+const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const GUIDE = 'https://crowmade.app/budget/';
 
 // "standard" and "secure" give the page a fixed origin (where its data is kept) and the file-picker features used for sync.
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 // The app was called "Family Budget" until 1.7.0. Keep its data folder (the budget kept in the app and the linked file)
 // under the old name, so the rename loses nothing.
-app.setPath('userData', path.join(app.getPath('appData'), 'Family Budget'));
+if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), 'Family Budget'));
 app.setAppUserModelId('app.crowmade.budget');
 if (!app.requestSingleInstanceLock()) app.quit();
 

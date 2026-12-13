@@ -57,6 +57,16 @@ When a new year starts, last year folds away but keeps working for you:
 - **Home**: each month's spending shows the same month last year. **Year in review** compares every month and category with the year before.
 - **Monthly budgets** show last year's monthly average next to the 3-month average. Month pickers group months by year.
 
+## Find duplicates
+On **Spending**, **Find duplicates** lists purchases that look charged or imported twice: the same store and amount within 3 days,
+or the same statement line from two imports. Subscriptions, phone, internet, other bills and anything charged on a regular
+schedule are left out; stores such as Amazon, Costco and the supermarket are always checked. Delete the extra one, or mark
+**Not a duplicate** and it won't be shown again.
+
+## Look
+The design follows the tokens of Astryx, Meta's open-source design system (its "Butter" theme: cream surfaces, soft shadows,
+the Outfit typeface), recoloured after a budgie. Outfit is included under the SIL Open Font License (`fonts/OFL-Outfit.txt`).
+
 ## Categories
 When you change a transaction's category, the app remembers it for that store. It updates past purchases from that store and uses the same category for future imports.
 
