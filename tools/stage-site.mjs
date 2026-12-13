@@ -10,12 +10,26 @@ const packed = Object.fromEntries(Object.entries(FILES).map(([f, type]) => [f, {
 fs.rmSync(out, {recursive: true, force: true}); fs.mkdirSync(out, {recursive: true});
 fs.writeFileSync(path.join(out, 'worker.mjs'), `// Made by tools/stage-site.mjs from the repository's files. Do not edit.
 const FILES = ${JSON.stringify(packed)};
+const STORE = 'https://github.com/TheCrowBro/BudgetApp/releases/latest/download/';
 const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)), cache = {};
 const HEAD = {'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Permissions-Policy': 'camera=(self), geolocation=(), microphone=()'};
 export default { fetch(req) {
   const url = new URL(req.url);
   if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', {status: 405, headers: {Allow: 'GET, HEAD'}});
   let name = url.pathname.replace(/^\\/+/, '') || 'index.html';
+  // Downloads: /download/windows, /download/mac, and the files the Windows app's updater asks for. The files are kept
+  // with the builds; this address fetches them, so people's devices only ever talk to budgie.crowmade.app.
+  if (name.startsWith('download/')) {
+    const file = {windows: 'Budgie-Budget-Setup.exe', mac: 'Budgie-Budget.dmg'}[name.slice(9)] || name.slice(9);
+    if (!/^(?:Budgie-Budget[\\w.-]*\\.(?:exe|dmg|blockmap|zip)|latest(?:-mac)?\\.yml)$/.test(file)) return new Response('Not found', {status: 404});
+    return fetch(STORE + file, {redirect: 'follow'}).then(r => {
+      if (!r.ok) return new Response('Not found', {status: 404});
+      const h = new Headers({...HEAD, 'Content-Type': /\\.yml$/.test(file) ? 'text/yaml; charset=utf-8' : 'application/octet-stream', 'Cache-Control': /\\.yml$/.test(file) ? 'no-cache' : 'public, max-age=3600'});
+      if (r.headers.get('content-length')) h.set('Content-Length', r.headers.get('content-length'));
+      if (/\\.(exe|dmg)$/.test(file)) h.set('Content-Disposition', 'attachment; filename="' + file + '"');
+      return new Response(req.method === 'HEAD' ? null : r.body, {headers: h});
+    });
+  }
   if (name === 'privacy' || name === 'terms') return Response.redirect(url.origin + '/' + name + '.html', 301);
   const f = FILES[name];
   if (!f) return new Response('Not found', {status: 404, headers: {...HEAD, 'Content-Type': 'text/plain'}});

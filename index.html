@@ -145,6 +145,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--brand)}
 <input type="file" id="jsonIn" accept=".json,application/json" hidden>
 
 <script>
+if (location.hostname.endsWith('.github.io')) location.replace('https://budgie.crowmade.app/' + location.hash);
 'use strict';
 /* ================= helpers ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -373,7 +374,7 @@ VIEWS.home = () => {
   const ppl = people().map(p => [p, sum(txs.filter(t => (t.person || 'Joint') === p), t => t.amount)]).filter(x => x[1]);
   const biggest = purchases.slice().sort((a, b) => b.amount - a.amount)[0];
   return `
-  ${movedCard()}${checkinCard()}${lastYearCard()}${safeCard()}${paceCard()}${upcomingStrip()}${aheadCard()}${risesCard()}${funCard()}
+  ${checkinCard()}${lastYearCard()}${safeCard()}${paceCard()}${upcomingStrip()}${aheadCard()}${risesCard()}${funCard()}
   <div class="row" style="margin-bottom:14px"><h1 style="margin:0">${monthLabel(m)}</h1><span class="spacer"></span>${monthSelect(m, 'month')}</div>
   <div class="grid g4">
     <div class="card stat"><div class="lbl">Household income</div><div class="val">${money0(inc)}</div><div class="sub">${data.settings.people.map(p => esc(p) + ' ' + money0(incomeFor(m, p))).join(' · ')}</div></div>
@@ -425,42 +426,8 @@ function trendChart(end) {
   const line = inc.some(v => v) ? `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--warn)" stroke-width="2.5"/>${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--warn)"/>`).join('')}` : '';
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" class="trend" style="max-height:260px">${g}${bars}${line}</svg>`;
 }
-/* ================= new address ================= */
-// The app moved from its first address to budgie.crowmade.app. Browsers keep each address's data apart, so the old address
-// offers to hand the budget over: it opens the new one, which says it's ready, receives the budget and merges it in.
-const NEW_HOME = 'https://budgie.crowmade.app', OLD_HOME = 'https://thecrowbro.github.io', ON_OLD = location.origin === OLD_HOME, MOVE_IN = location.hash === '#move';
-function movedCard() {
-  if (!ON_OLD) return '';
-  const done = localStorage.getItem('budgie.moved'), has = liveTx().length || live(data.incomes).length;
-  return `<div class="card ins high" style="margin-bottom:16px"><h2 style="margin:0 0 6px">🐦 Budgie Budget has a new address: budgie.crowmade.app</h2>
-    <div class="small">${done ? 'Your budget was copied there. Use the new address from now on (on a phone, open it and choose <b>Install app</b> or <b>Add to Home screen</b>).' : has ? 'Tap <b>Move my budget</b> to copy everything there in one go. It stays here too, so nothing can get lost. Then use the new address.' : 'Open it there from now on.'}</div>
-    <div class="row" style="margin-top:10px">${has && !done ? `<button class="btn primary" data-act="moveHome">Move my budget</button>` : `<a class="btn primary" href="${NEW_HOME}/">Open budgie.crowmade.app</a>${has ? `<button class="btn" data-act="moveHome">Copy again</button>` : ''}`}</div></div>`;
-}
-function moveHome() {
-  const w = window.open(NEW_HOME + '/#move', '_blank'); if (!w) return toast('Allow pop-ups for this page, then tap again', 6000);
-  const payload = JSON.stringify(data); let sent = false;
-  const onMsg = e => {
-    if (e.origin !== NEW_HOME || e.source !== w) return;
-    if (e.data === 'budgie-ready' && !sent) { sent = true; w.postMessage({budgieMove: payload}, NEW_HOME); }
-    else if (e.data === 'budgie-moved') { removeEventListener('message', onMsg); localStorage.setItem('budgie.moved', '1'); render(); toast('Your budget is now at budgie.crowmade.app', 6000); }
-  };
-  addEventListener('message', onMsg);
-}
-function moveIn() {
-  if (!MOVE_IN || location.origin !== NEW_HOME) return;
-  history.replaceState(null, '', location.pathname);
-  if (!window.opener) return;
-  addEventListener('message', e => {
-    if (e.origin !== OLD_HOME || typeof e.data?.budgieMove !== 'string') return;
-    try { const remote = JSON.parse(e.data.budgieMove); if (!remote.schema) throw new Error('not a budget');
-      const r = mergeData(data, normalize(remote)); data = r.data; save(); ui.month = null; render();
-      e.source.postMessage('budgie-moved', OLD_HOME); toast('Your budget moved here. Bookmark this address, or install it as an app.', 8000);
-    } catch (err) { toast("Couldn't read the budget from the old address. Save it to a file there and open the file here.", 8000); }
-  });
-  window.opener.postMessage('budgie-ready', OLD_HOME);
-}
 function welcome() {
-  return `${movedCard()}<div class="card empty" style="padding:48px 24px">
+  return `<div class="card empty" style="padding:48px 24px">
     <h1>Welcome to Budgie Budget</h1>
     <p class="muted" style="max-width:560px;margin:0 auto 20px">Start by adding your household income, then import a statement from your bank. Everything stays on your devices and in the one file you choose.</p>
     <div class="row" style="justify-content:center">
@@ -2309,7 +2276,6 @@ const ACT = {
   parsePaste: () => { const t = $('#pasteTxt').value; if (!t.trim()) return toast('Paste the statement text first'); prepareImport(parseStatementText(t.split(/\r?\n/)), 'Pasted statement text', ''); },
   impCancel: () => { ui.imp = null; ui.batch = null; render(); },
   batchCommit: () => commitBatch(),
-  moveHome: () => moveHome(),
   txYear: el => { const o = ui.tx.openYears || (ui.tx.openYears = {}); o[el.dataset.y] = !o[el.dataset.y]; renderTxList(); },
   yearSummary: el => { ui.year = el.dataset.y; go('year'); },
   batchBack: () => { ui.imp = null; render(); },
@@ -2499,7 +2465,7 @@ window.addEventListener('storage', e => { if (e.key === STORE_KEY) { data = load
 
 /* ================= start ================= */
 const startView = location.hash.slice(1); if (VIEWS[startView]) ui.view = startView;
-render(); moveIn(); loadKey().then(initSync); remindBills(); remindPace(); setInterval(() => { remindBills(); remindPace(); }, 3600000);
+render(); loadKey().then(initSync); remindBills(); remindPace(); setInterval(() => { remindBills(); remindPace(); }, 3600000);
 // Opened from the phone's Share menu (installed app): turn the shared text into a purchase to check
 { const q = new URLSearchParams(location.search), shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join(' ');
   if (shared) { history.replaceState(null, '', location.pathname + '#tx'); ui.view = 'tx'; render(); quickAdd(shared); } }

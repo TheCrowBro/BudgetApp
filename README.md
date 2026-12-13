@@ -8,12 +8,14 @@ Your data is stored in the browser on each device and in one shared file, `famil
 - `manifest.json`, `icon*`, `sw.js`: let it install as an app and work offline (only when it's served over https)
 - `desktop/`, `package.json`: the Windows and Mac app (Electron). `npm install` then `npm start` runs it.
   The installers are built by GitHub Actions (`.github/workflows/desktop.yml`): bump `version` in `package.json` and push a tag such as `v1.2.0`.
+  The website is published with `tools/deploy-site.sh` (a Cloudflare Worker at budgie.crowmade.app). It also serves the
+  downloads and the Windows app's updates at budgie.crowmade.app/download/.
 
 ## Get it
-- **Phone or any browser:** https://thecrowbro.github.io/BudgetApp/ (in Chrome: ⋮ → Add to Home screen → Install).
-- **Windows:** download `Budgie-Budget-Setup.exe` from the [latest release](https://github.com/TheCrowBro/BudgetApp/releases/latest) and run it.
+- **Phone or any browser:** https://budgie.crowmade.app (in Chrome: ⋮ → Add to Home screen → Install).
+- **Windows:** download https://budgie.crowmade.app/download/windows and run it.
   Windows may say "Windows protected your PC" because the installer isn't code-signed: click **More info → Run anyway**. It updates itself.
-- **Mac:** download `Budgie-Budget.dmg` from the [latest release](https://github.com/TheCrowBro/BudgetApp/releases/latest) and drag the app to Applications.
+- **Mac:** download https://budgie.crowmade.app/download/mac and drag the app to Applications.
   The first time, macOS blocks it because it isn't signed by Apple: open **System Settings → Privacy & Security** and click **Open Anyway**.
   To update on a Mac, download the new version the same way.
 
