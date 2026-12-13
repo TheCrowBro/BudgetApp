@@ -1,4 +1,4 @@
-// Family Budget for Windows and Mac: the same web app (index.html) in its own window.
+// Budgie Budget for Windows and Mac: the same web app (index.html) in its own window.
 // The app is served from a private app:// address, so it gets its own saved data and never touches the network.
 'use strict';
 const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell } = require('electron');
@@ -13,6 +13,9 @@ const GUIDE = 'https://crowmade.app/budget/';
 
 // "standard" and "secure" give the page a fixed origin (where its data is kept) and the file-picker features used for sync.
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+// The app was called "Family Budget" until 1.7.0. Keep its data folder (the budget kept in the app and the linked file)
+// under the old name, so the rename loses nothing.
+app.setPath('userData', path.join(app.getPath('appData'), 'Family Budget'));
 app.setAppUserModelId('app.crowmade.budget');
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -50,7 +53,7 @@ ipcMain.handle('file:info', e => (fromApp(e) && file ? { ...file, exists: fs.exi
 ipcMain.handle('file:pick', async (e, create, kind) => {
   if (!fromApp(e)) return null;
   const dir = path.join(app.getPath('documents'), 'Family Budget');
-  const filters = [{ name: 'Family Budget data', extensions: ['json'] }];
+  const filters = [{ name: 'Budgie Budget data', extensions: ['json'] }];
   let p = process.env.BUDGET_TEST_FILE; // automated tests only: skips the dialog
   if (p) { /* test */ } else if (create) {
     if (kind !== 'drive') fs.mkdirSync(dir, { recursive: true });
@@ -75,7 +78,7 @@ ipcMain.handle('file:forget', e => { if (!fromApp(e)) return false; file = null;
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1280, height: 860, minWidth: 380, minHeight: 500, show: false, backgroundColor: '#f4f6f8', title: 'Family Budget',
+    width: 1280, height: 860, minWidth: 380, minHeight: 500, show: false, backgroundColor: '#f4f6f8', title: 'Budgie Budget',
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true, preload: path.join(__dirname, 'preload.js') },
   });
@@ -95,7 +98,7 @@ function menu() {
     { role: 'editMenu' },
     { label: 'View', submenu: [{ role: 'reload' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }] },
     { role: 'windowMenu' },
-    { role: 'help', submenu: [{ label: 'Family Budget website', click: () => openOut(GUIDE) }, { label: `Version ${app.getVersion()}`, enabled: false }] },
+    { role: 'help', submenu: [{ label: 'Budgie Budget website', click: () => openOut(GUIDE) }, { label: `Version ${app.getVersion()}`, enabled: false }] },
   ]));
 }
 

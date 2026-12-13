@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Family Budget</title>
+<title>Budgie Budget</title>
 <meta name="theme-color" content="#0f766e">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data:; worker-src 'self' blob:">
 <link rel="manifest" href="manifest.json">
@@ -132,7 +132,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--brand)}
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0f766e"/><path d="M8 21l5-6 4 4 7-9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Family Budget</div>
+  <div class="brand"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0f766e"/><path d="M8 21l5-6 4 4 7-9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Budgie Budget</div>
   <nav id="nav"></nav>
   <button class="sync-pill" id="syncPill" data-act="go" data-view="sync"><span class="dot"></span><span id="syncTxt">Local only</span></button>
 </header>
@@ -427,7 +427,7 @@ function trendChart(end) {
 }
 function welcome() {
   return `<div class="card empty" style="padding:48px 24px">
-    <h1>Welcome to your Family Budget</h1>
+    <h1>Welcome to Budgie Budget</h1>
     <p class="muted" style="max-width:560px;margin:0 auto 20px">Start by adding your household income, then import a Chase statement. Everything stays on your devices and in the one shared file you choose in Google Drive.</p>
     <div class="row" style="justify-content:center">
       <button class="btn primary" data-act="go" data-view="plan">1 · Add income</button>
@@ -874,7 +874,7 @@ VIEWS.sync = () => {
       </div>`
     : `<div class="help">This browser can't keep a file open, so saving takes two taps:</div>
       <div class="row" style="margin-top:10px"><button class="btn primary" data-act="openShared">1 · Open budget file</button><button class="btn primary" data-act="saveShared">2 · Save budget file</button></div>
-      <div class="help" style="margin-top:12px"><ol><li><b>Open</b>: choose your <code>family-budget.json</code> (from this phone's files or Google Drive). It's merged with what's here; nothing is lost.</li><li>Make your changes.</li><li><b>Save</b>: save it back over the old file (Files/Downloads, or Google Drive in the share menu).</li></ol>On a computer, Chrome, Edge or the Family Budget app can keep the file linked so this happens by itself.</div>`}
+      <div class="help" style="margin-top:12px"><ol><li><b>Open</b>: choose your <code>family-budget.json</code> (from this phone's files or Google Drive). It's merged with what's here; nothing is lost.</li><li>Make your changes.</li><li><b>Save</b>: save it back over the old file (Files/Downloads, or Google Drive in the share menu).</li></ol>On a computer, Chrome, Edge or the Budgie Budget app can keep the file linked so this happens by itself.</div>`}
   </div>
   <div class="card"><h2>Privacy</h2><div class="help">Your data never goes to any server run by this app. It lives on this device and in the one file you choose (on this computer or in your own Google Drive). No accounts, trackers, or analytics, and the page blocks outside connections. <a href="https://thecrowbro.github.io/BudgetApp/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="https://thecrowbro.github.io/BudgetApp/terms.html" target="_blank" rel="noopener">Terms of use</a></div>
     <h2 style="margin-top:18px">${icon('lock').replace('<svg', '<svg style="width:17px;height:17px;vertical-align:-2px"')} Password</h2>
@@ -931,7 +931,7 @@ async function syncNow(quiet) {
 async function mergeFileText(txt, write) {
   if (data.settings.pwSet && !crypt.key) throw Object.assign(new Locked(), {salt: data.settings.pwSalt});
   const {plain, enc} = await openText(txt); let changed = 0;
-  if (plain.trim()) { const remote = JSON.parse(plain); if (!remote.schema) throw new Error('That file is not a Family Budget file'); const r = mergeData(data, normalize(remote)); data = r.data; changed = r.changed; }
+  if (plain.trim()) { const remote = JSON.parse(plain); if (!remote.schema) throw new Error('That file is not a Budgie Budget file'); const r = mergeData(data, normalize(remote)); data = r.data; changed = r.changed; }
   if (!data.settings.pwSet && crypt.key) await forgetKey();
   localStorage.setItem(STORE_KEY, JSON.stringify(data));
   const out = JSON.stringify(data);
@@ -949,7 +949,7 @@ async function linkFile(create, kind) {
   try {
     if (NATIVE) { const f = await budgetFile.pick(create, kind); if (!f) return; sync.handle = f; sync.kind = kind; sync.state = 'ok'; }
     else {
-      const opts = {types: [{description: 'Family Budget data', accept: {'application/json': ['.json']}}], id: 'budget', ...(kind === 'local' ? {startIn: 'documents'} : {})};
+      const opts = {types: [{description: 'Budgie Budget data', accept: {'application/json': ['.json']}}], id: 'budget', ...(kind === 'local' ? {startIn: 'documents'} : {})};
       const h = create ? await showSaveFilePicker({...opts, suggestedName: 'family-budget.json'}) : (await showOpenFilePicker(opts))[0];
       if ((await h.requestPermission({mode: 'readwrite'})) !== 'granted') return toast('Permission was not granted');
       sync.handle = h; sync.kind = kind; sync.state = 'ok'; await idb.set('handle', h); await idb.set('kind', kind);
@@ -1593,7 +1593,7 @@ function billModal(b) {
 }
 // A calendar file with every bill as a repeating event with a reminder (and the weekly check-in)
 function icsFile() {
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Family Budget//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Family Budget'];
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Budgie Budget//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Budgie Budget'];
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''), txt = s => String(s).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
   const today = todayISO();
   for (const b of live(data.bills)) {
@@ -1604,7 +1604,7 @@ function icsFile() {
   }
   const ck = data.settings.checkinDay ?? 0, start = addDays(today, (ck - dParse(today).getDay() + 7) % 7);
   L.push('BEGIN:VEVENT', 'UID:weekly-checkin@family-budget', `DTSTAMP:${stamp}`, `DTSTART:${start.replace(/-/g, '')}T190000`, `DTEND:${start.replace(/-/g, '')}T191000`, 'RRULE:FREQ=WEEKLY',
-    'SUMMARY:Family Budget: 5-minute check-in', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Time for the weekly budget check-in', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR');
+    'SUMMARY:Budgie Budget: 5-minute check-in', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Time for the weekly budget check-in', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR');
   return L.join('\r\n') + '\r\n';
 }
 async function shareOrDownload(text, name, type) {
@@ -1618,7 +1618,7 @@ function remindBills() {
   const today = todayISO(), seen = JSON.parse(localStorage.getItem('familyBudget.reminded') || '{}');
   for (const u of upcomingBills(today, addDays(today, 2)).filter(u => !u.paid && !u.b.autopay)) {
     const k = u.b.id + '|' + u.date; if (seen[k]) continue; seen[k] = 1;
-    try { new Notification(`${u.b.name}: ${money(u.b.amount)} due ${u.date === today ? 'today' : dateLabel(u.date)}`, {body: 'Family Budget bill reminder', icon: 'icon-192.png', tag: k}); } catch (e) { /* not allowed here */ }
+    try { new Notification(`${u.b.name}: ${money(u.b.amount)} due ${u.date === today ? 'today' : dateLabel(u.date)}`, {body: 'Budgie Budget bill reminder', icon: 'icon-192.png', tag: k}); } catch (e) { /* not allowed here */ }
   }
   localStorage.setItem('familyBudget.reminded', JSON.stringify(seen));
 }
@@ -2456,7 +2456,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (safeRender.pe
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 $('#fileIn').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; try { await readFiles(fs); } catch (err) { toast(err.message, 6000); } });
 $('#jsonIn').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const {plain} = await openAnyText(await f.text()); const remote = JSON.parse(plain); if (!remote.schema) throw new Error('Not a Family Budget file'); const r = mergeData(data, normalize(remote)); data = r.data; save(); render(); toast(`Merged ${f.name} (${r.changed} updates)`); } catch (err) { toast('Could not open: ' + err.message, 5000); } });
+  try { const {plain} = await openAnyText(await f.text()); const remote = JSON.parse(plain); if (!remote.schema) throw new Error('Not a Budgie Budget file'); const r = mergeData(data, normalize(remote)); data = r.data; save(); render(); toast(`Merged ${f.name} (${r.changed} updates)`); } catch (err) { toast('Could not open: ' + err.message, 5000); } });
 document.addEventListener('dragover', e => { if (ui.view === 'import') { e.preventDefault(); $('#drop')?.classList.add('over'); } });
 document.addEventListener('dragleave', () => $('#drop')?.classList.remove('over'));
 document.addEventListener('drop', async e => { if (ui.view !== 'import') return; e.preventDefault(); $('#drop')?.classList.remove('over'); try { await readFiles(e.dataTransfer.files); } catch (err) { toast(err.message, 6000); } });

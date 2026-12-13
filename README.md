@@ -1,19 +1,19 @@
-# Family Budget
+# Budgie Budget
 
 A private budget app that runs in your browser on Windows and Android. It has no server and no account, and it makes no outside connections.
 Your data is stored in the browser on each device and in one shared file, `family-budget.json`, in Google Drive.
 
 ## Files
-- `index.html`: the whole app, including the built-in Chase PDF reader
+- `index.html`: the whole app, including the built-in PDF statement reader
 - `manifest.json`, `icon*`, `sw.js`: let it install as an app and work offline (only when it's served over https)
 - `desktop/`, `package.json`: the Windows and Mac app (Electron). `npm install` then `npm start` runs it.
   The installers are built by GitHub Actions (`.github/workflows/desktop.yml`): bump `version` in `package.json` and push a tag such as `v1.2.0`.
 
 ## Get it
 - **Phone or any browser:** https://thecrowbro.github.io/BudgetApp/ (in Chrome: ⋮ → Add to Home screen → Install).
-- **Windows:** download `Family-Budget-Setup.exe` from the [latest release](https://github.com/TheCrowBro/BudgetApp/releases/latest) and run it.
+- **Windows:** download `Budgie-Budget-Setup.exe` from the [latest release](https://github.com/TheCrowBro/BudgetApp/releases/latest) and run it.
   Windows may say "Windows protected your PC" because the installer isn't code-signed: click **More info → Run anyway**. It updates itself.
-- **Mac:** download `Family-Budget.dmg` from the [latest release](https://github.com/TheCrowBro/BudgetApp/releases/latest) and drag the app to Applications.
+- **Mac:** download `Budgie-Budget.dmg` from the [latest release](https://github.com/TheCrowBro/BudgetApp/releases/latest) and drag the app to Applications.
   The first time, macOS blocks it because it isn't signed by Apple: open **System Settings → Privacy & Security** and click **Open Anyway**.
   To update on a Mac, download the new version the same way.
 
@@ -27,7 +27,7 @@ Your budget is always kept on the device. On **Sync** you can also keep it in a 
   chooses *Use an existing file* and picks the same file. Both people's edits are merged, so nothing gets overwritten.
 
 Where it works:
-- **Family Budget app for Windows or Mac**: remembers the file and opens it every time. It also notices changes saved by your spouse's copy.
+- **Budgie Budget app for Windows or Mac**: remembers the file and opens it every time. It also notices changes saved by your spouse's copy.
 - **Chrome or Edge on a computer**: the same, but after the browser restarts it asks once to use the file again (tap **Reconnect**).
 - **Phones, Firefox and Safari**: these can't keep a file open, so use **Open budget file**, make your changes, then **Save budget file**.
 
@@ -121,7 +121,7 @@ categories and tags you tick (tag donations *charity*, medical costs *medical*�
 ## Receipts and quick add
 - Edit a purchase to add a **receipt photo**. Photos are shrunk on the device and kept in your budget file.
 - **Quick add**: in *Add a purchase*, paste a bank text or email to fill it in. With the app installed on Android, **Share** a bank text to
-  Family Budget to do the same.
+  Budgie Budget to do the same.
 
 ## Find unnecessary purchases
 The **Find unnecessary purchases** button (on Insights and Spending) lists purchases worth a second look: possible double charges, fees and

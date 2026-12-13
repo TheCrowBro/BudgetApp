@@ -1,6 +1,6 @@
 {
-  "name": "Family Budget",
-  "short_name": "Budget",
+  "name": "Budgie Budget",
+  "short_name": "Budgie",
   "description": "Household budget: income, spending, bills, plans, accounts, freelance business and statement import.",
   "start_url": "./index.html",
   "scope": "./",

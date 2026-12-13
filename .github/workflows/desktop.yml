@@ -1,4 +1,4 @@
-# Builds the desktop installers: Family-Budget-Setup-<version>.exe (Windows) and Family-Budget-<version>.dmg (Mac).
+# Builds the desktop installers: Budgie-Budget-Setup-<version>.exe (Windows) and Budgie-Budget-<version>.dmg (Mac).
 # "Run workflow" builds them as the run's Artifacts. Tick "Publish" (or push a tag like v1.1.0) and they also go on a
 # GitHub release, which the download links on crowmade.app/budget/ point to and installed Windows copies update from.
 # The version is the one in package.json. The installers are not code-signed: see the README for opening them.
@@ -73,12 +73,15 @@ jobs:
           V=$(node -p "require('./package.json').version")
           if [ "${GITHUB_REF_TYPE}" = tag ] && [ "${GITHUB_REF_NAME#v}" != "$V" ]; then echo "::error::Tag $GITHUB_REF_NAME does not match version $V in package.json"; exit 1; fi
           ls -la installers
-          # Fixed names too, so the website's links always get the newest version
-          cp "installers/Family-Budget-Setup-$V.exe" installers/Family-Budget-Setup.exe
-          cp "installers/Family-Budget-$V.dmg" installers/Family-Budget.dmg
+          # Fixed names too, so the website's links always get the newest version. The app was called Family Budget
+          # until 1.7.0: links to the old names keep working.
+          cp "installers/Budgie-Budget-Setup-$V.exe" installers/Budgie-Budget-Setup.exe
+          cp "installers/Budgie-Budget-$V.dmg" installers/Budgie-Budget.dmg
+          cp installers/Budgie-Budget-Setup.exe installers/Family-Budget-Setup.exe
+          cp installers/Budgie-Budget.dmg installers/Family-Budget.dmg
           if gh release view "v$V" >/dev/null 2>&1; then
             gh release upload "v$V" installers/* --clobber
           else
-            gh release create "v$V" installers/* --title "Family Budget $V" --target "$GITHUB_SHA" \
-              --notes "Download **Family-Budget-Setup.exe** for Windows or **Family-Budget.dmg** for Mac. See https://crowmade.app/budget/ for how to install."
+            gh release create "v$V" installers/* --title "Budgie Budget $V" --target "$GITHUB_SHA" \
+              --notes "Download **Budgie-Budget-Setup.exe** for Windows or **Budgie-Budget.dmg** for Mac. See https://crowmade.app/budget/ for how to install."
           fi

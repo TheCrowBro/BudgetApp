@@ -1,7 +1,7 @@
 {
   "name": "family-budget",
-  "productName": "Family Budget",
-  "version": "1.6.0",
+  "productName": "Budgie Budget",
+  "version": "1.7.0",
   "description": "Private household budget: income, spending, Chase statement import, plans and savings insights.",
   "author": "TheCrowBro",
   "homepage": "https://crowmade.app/budget/",
@@ -21,7 +21,7 @@
   },
   "build": {
     "appId": "app.crowmade.budget",
-    "productName": "Family Budget",
+    "productName": "Budgie Budget",
     "copyright": "TheCrowBro",
     "directories": { "buildResources": "desktop/build", "output": "dist" },
     "files": ["index.html", "manifest.json", "icon.svg", "icon-*.png", "desktop/main.js", "desktop/preload.js", "desktop/updater.js", "package.json"],
@@ -29,21 +29,21 @@
     "win": {
       "icon": "desktop/build/icon.png",
       "target": [{ "target": "nsis", "arch": ["x64"] }],
-      "artifactName": "Family-Budget-Setup-${version}.${ext}"
+      "artifactName": "Budgie-Budget-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Family Budget",
+      "shortcutName": "Budgie Budget",
       "deleteAppDataOnUninstall": false
     },
     "mac": {
       "icon": "desktop/build/icon.png",
       "target": [{ "target": "dmg", "arch": ["universal"] }],
       "category": "public.app-category.finance",
-      "artifactName": "Family-Budget-${version}.${ext}",
+      "artifactName": "Budgie-Budget-${version}.${ext}",
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
       "entitlements": "desktop/build/entitlements.mac.plist",
@@ -54,7 +54,7 @@
       "icon": "desktop/build/icon.png",
       "target": [{ "target": "AppImage", "arch": ["x64"] }],
       "category": "Office",
-      "artifactName": "Family-Budget-${version}.${ext}"
+      "artifactName": "Budgie-Budget-${version}.${ext}"
     },
     "publish": [{ "provider": "github", "owner": "TheCrowBro", "repo": "BudgetApp", "releaseType": "release" }]
   }
