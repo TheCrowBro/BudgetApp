@@ -11,6 +11,7 @@ fs.rmSync(out, {recursive: true, force: true}); fs.mkdirSync(out, {recursive: tr
 fs.writeFileSync(path.join(out, 'worker.mjs'), `// Made by tools/stage-site.mjs from the repository's files. Do not edit.
 const FILES = ${JSON.stringify(packed)};
 const STORE = 'https://github.com/TheCrowBro/BudgetApp/releases/latest/download/';
+const OCR = 'https://raw.githubusercontent.com/TheCrowBro/BudgetApp/main/ocr/';
 const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)), cache = {};
 const HEAD = {'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Permissions-Policy': 'camera=(self), geolocation=(), microphone=()'};
 export default { fetch(req) {
@@ -27,6 +28,16 @@ export default { fetch(req) {
       const h = new Headers({...HEAD, 'Content-Type': /\\.yml$/.test(file) ? 'text/yaml; charset=utf-8' : 'application/octet-stream', 'Cache-Control': /\\.yml$/.test(file) ? 'no-cache' : 'public, max-age=3600'});
       if (r.headers.get('content-length')) h.set('Content-Length', r.headers.get('content-length'));
       if (/\\.(exe|dmg)$/.test(file)) h.set('Content-Disposition', 'attachment; filename="' + file + '"');
+      return new Response(req.method === 'HEAD' ? null : r.body, {headers: h});
+    });
+  }
+  // The photo reader (Tesseract, about 7 MB) is too big to keep in this worker: it's fetched from the app's source on first use.
+  if (name.startsWith('ocr/')) {
+    const file = name.slice(4);
+    if (!/^(?:tesseract\\.min\\.js|worker\\.min\\.js|tesseract-core(?:-simd|-relaxedsimd)?-lstm\\.wasm\\.js|eng\\.traineddata\\.gz|LICENSE-tesseract\\.txt)$/.test(file)) return new Response('Not found', {status: 404});
+    return fetch(OCR + file, {cf: {cacheTtl: 2592000, cacheEverything: true}}).then(r => {
+      if (!r.ok) return new Response('Not found', {status: 404});
+      const h = new Headers({...HEAD, 'Content-Type': /\\.js$/.test(file) ? 'text/javascript; charset=utf-8' : /\\.txt$/.test(file) ? 'text/plain; charset=utf-8' : 'application/octet-stream', 'Cache-Control': 'public, max-age=2592000'});
       return new Response(req.method === 'HEAD' ? null : r.body, {headers: h});
     });
   }

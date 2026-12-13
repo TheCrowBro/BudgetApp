@@ -7,8 +7,8 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const ORIGIN = 'app://budget';
-const FILES = new Set(["index.html", "manifest.json", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable.png", "fonts/outfit-latin-400-normal.woff2", "fonts/outfit-latin-500-normal.woff2", "fonts/outfit-latin-600-normal.woff2", "fonts/outfit-latin-700-normal.woff2"]);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+const FILES = new Set(["ocr/tesseract.min.js", "ocr/worker.min.js", "ocr/tesseract-core-simd-lstm.wasm.js", "ocr/tesseract-core-relaxedsimd-lstm.wasm.js", "ocr/tesseract-core-lstm.wasm.js", "ocr/eng.traineddata.gz", "index.html", "manifest.json", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable.png", "fonts/outfit-latin-400-normal.woff2", "fonts/outfit-latin-500-normal.woff2", "fonts/outfit-latin-600-normal.woff2", "fonts/outfit-latin-700-normal.woff2"]);
+const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.js': 'text/javascript', '.gz': 'application/octet-stream' };
 const GUIDE = 'https://crowmade.app/budget/';
 
 // "standard" and "secure" give the page a fixed origin (where its data is kept) and the file-picker features used for sync.

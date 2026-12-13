@@ -50,12 +50,27 @@ If you import the same statement twice, the duplicate transactions are skipped. 
 accounts with it.
 
 ## Paychecks and pay stubs
-Every income in the household lives on the **Paychecks** page: both jobs, side jobs, rent, anything else. Upload a pay stub (PDF, or paste its text) and Budgie reads the gross pay, each tax (federal, state, local, Social Security, Medicare, state disability), each deduction (401(k), Roth, HSA, FSA, medical, dental, vision, other) and the take-home, then shows where each paycheck goes over a year. It's tested on made-up stubs in the layouts of ADP, Paychex, Gusto, Workday and a plain small-business stub. Photos can't be read yet, so for a photo you type the numbers in beside the picture. Every income can be changed by hand (the pencil, or **Settings**).
+Every income in the household lives on the **Paychecks** page: both jobs, side jobs, rent, anything else. Upload a pay stub (PDF, or paste its text) and Budgie reads the gross pay, each tax (federal, state, local, Social Security, Medicare, state disability), each deduction (401(k), Roth, HSA, FSA, medical, dental, vision, other) and the take-home, then shows where each paycheck goes over a year. It's tested on made-up stubs in the layouts of ADP, Paychex, Gusto, Workday and a plain small-business stub. Photos are read on the device too, with Tesseract (Apache-2.0, in `ocr/`): its 7 MB of files load the first time someone picks a photo and are then cached; the photo itself never leaves the device. Every income can be changed by hand (the pencil, or **Settings**).
 
 Each new year Budgie asks once whether anything changed: a raise, new withholding, new benefits. Answer per income with *No change*, *New pay stub* or *Edit*.
 
 ## Taxes
 **Settings** or **Taxes**: the state you live in, city and local income tax, filing status, children and dependents. The Taxes page estimates the year: your federal bracket (with a chart of where you sit), effective rate, state and local tax, Social Security and Medicare, self-employment tax on business profit, the child tax credit, and whether you're heading for a refund or a bill, from paycheck withholding plus the tax payments you log (business quarterly payments count automatically). It uses the IRS 2026 and 2027 brackets and each state's published 2026 rates. It's a planning estimate, not tax advice.
+
+## Pay tools
+On **Paychecks**: what a raise really adds per paycheck, a 401(k) slider (take-home vs. saving, with the yearly limit), a bonus estimator (22% federal withholding vs. your bracket), the employer match tracker (warns when you leave match money behind), paydays and extra-paycheck months (also on the Bills calendar), a fair share of the month's spending between the two of you (by income or half each), and an alert when a new pay stub differs from the last.
+
+## Tax tools
+On **Taxes**: a W-4 helper (how much extra or less to withhold per paycheck), standard deduction vs. itemizing (property tax, mortgage interest, donations, with the 2026 SALT cap), a refund planner that sends the refund to your plans when it lands, a donations log and a child care log (with the 2026 child care credit), an HSA tracker (limits, room left, receipts to pay yourself back), "what if we moved" to another state, and a checklist of forms and deadlines for the return.
+
+## Health plans, retirement, kids, monthly recap
+- **Health plans:** compare your employer's plans by real yearly cost for a healthy, average, your-guess and bad year.
+- **Retirement:** a projection in today's dollars from your 401(k)s, match and other savings.
+- **Kids:** allowance (added automatically each payday), chores with a value, spending and a savings goal per child.
+- **Monthly recap:** one page per month to save as a PDF.
+
+## Quiet settings
+Settings → *Reminders, pop-ups and cards*: switch off any reminder, pop-up or Home card you find annoying (16 of them), or all at once.
 
 ## Past years
 When a new year starts, last year folds away but keeps working for you:
