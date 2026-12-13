@@ -1,12 +1,12 @@
-// The web app at https://budgie.crowmade.app: a Cloudflare Worker that only serves static files (no script runs).
+// The web app at https://budgie.crowmade.app: a Cloudflare Worker that serves the app's files, packed into it.
 // The address is a Custom Domain: on the first publish Cloudflare creates its DNS record and certificate in the
-// crowmade.app zone, touching nothing else there. The files come from cloudflare/site, made by tools/stage-site.sh.
+// crowmade.app zone, touching nothing else there. The script, cloudflare/site/worker.mjs, is made by tools/stage-site.mjs.
 {
   "name": "budgie",
   "compatibility_date": "2026-10-01",
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "budgie.crowmade.app", "custom_domain": true }],
-  "assets": { "directory": "./site", "html_handling": "auto-trailing-slash", "not_found_handling": "none" },
+  "main": "./site/worker.mjs",
   "observability": { "enabled": false }
 }
