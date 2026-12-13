@@ -4,3 +4,5 @@ family-budget*.json
 *.csv
 node_modules/
 dist/
+cloudflare/site/
+cloudflare/.wrangler/

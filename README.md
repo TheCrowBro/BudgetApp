@@ -1,6 +1,6 @@
 # Budgie Budget
 
-A private budget app that runs in your browser on Windows and Android. It has no server and no account, and it makes no outside connections.
+A private budget app at **https://budgie.crowmade.app** that runs in your browser on Windows and Android. It has no server and no account, and it makes no outside connections.
 Your data is stored in the browser on each device and in one shared file, `family-budget.json`, in Google Drive.
 
 ## Files
