@@ -1,0 +1,17 @@
+01-safe-to-spend.jpg — Budgie Budget's Safe to spend card shows how much is left for the rest of the month, after bills, plans and business tax set aside.
+02-home.jpg — The Home screen sums up the month: household income, spending, what's left over and a 12-month chart.
+03-bills.jpg — Bills shows every bill and payday on a calendar, so nothing comes as a surprise.
+04-spending-and-stores.jpg — Spending lists every purchase by category and store, with search and filters.
+05-where-you-could-save.jpg — Where you could save points out unnecessary purchases and repeat charges worth a second look.
+06-paychecks.jpg — Paychecks reads a pay stub and shows gross pay, taxes, savings and take-home for each earner.
+07-taxes.jpg — Taxes estimates federal, state and local tax for where you live, with your bracket and likely refund.
+08-health-plans-and-retirement.jpg — Retirement shows what saving at today's rate grows to, in today's dollars.
+09-kids.jpg — Kids tracks allowance, chores and what each child has saved.
+10-plans.jpg — Plans sets money aside each month for a future purchase until it's paid for.
+11-accounts-net-worth-and-debt.jpg — Accounts follows balances, net worth over time and a plan to pay off debt.
+12-freelance-business.jpg — Freelance business keeps business income, expenses, miles and tax set aside apart from the household.
+13-heads-ups-and-what-ifs.jpg — Heads-ups flag spending running ahead of pace, and what-ifs show the effect of a change before you make it.
+14-fun-money-and-an-emergency-fund.jpg — Each person gets their own fun money each month, with a bar showing what's left.
+15-monthly-recap-and-your-settings.jpg — A printable monthly recap, plus settings to switch off any reminder you don't want.
+16-year-in-review-and-receipts.jpg — Year in review condenses last year into one summary that the new year compares against.
+17-import-save-and-share.jpg — Import statements from major US banks, save to a file on your device, or share through Google Drive.
