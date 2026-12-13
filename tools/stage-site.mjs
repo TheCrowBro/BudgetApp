@@ -23,7 +23,8 @@ export default { fetch(req) {
   if (name.startsWith('download/')) {
     const file = {windows: 'Budgie-Budget-Setup.exe', mac: 'Budgie-Budget.dmg'}[name.slice(9)] || name.slice(9);
     if (!/^(?:Budgie-Budget[\\w.-]*\\.(?:exe|dmg|blockmap|zip)|latest(?:-mac)?\\.yml)$/.test(file)) return new Response('Not found', {status: 404});
-    return fetch(STORE + file, {redirect: 'follow'}).then(r => {
+    // Never keep a missing file at the edge: a build replaces the files for a minute or two while it publishes.
+    return fetch(STORE + file, {redirect: 'follow', cf: /\\.yml$/.test(file) ? {cacheTtl: 0, cacheEverything: false} : {cacheTtlByStatus: {'200-299': 3600, '404': 0, '500-599': 0}}}).then(r => {
       if (!r.ok) return new Response('Not found', {status: 404});
       const h = new Headers({...HEAD, 'Content-Type': /\\.yml$/.test(file) ? 'text/yaml; charset=utf-8' : 'application/octet-stream', 'Cache-Control': /\\.yml$/.test(file) ? 'no-cache' : 'public, max-age=3600'});
       if (r.headers.get('content-length')) h.set('Content-Length', r.headers.get('content-length'));
