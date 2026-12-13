@@ -169,6 +169,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--brand)}
 <button class="fab" data-act="addTx" title="Add a purchase" aria-label="Add a purchase">+</button>
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast"></div>
+<input type="file" id="stubIn" accept=".pdf,.txt,image/*,application/pdf" hidden>
 <input type="file" id="fileIn" accept=".pdf,.csv,.txt,.ofx,.qfx,application/pdf,text/csv" multiple hidden>
 <input type="file" id="jsonIn" accept=".json,application/json" hidden>
 
@@ -199,6 +200,9 @@ function hash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^=
 function toast(msg, ms = 3200) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms); }
 
 const ICON = {
+  pay: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v.01M18 14.5v.01"/>',
+  tax: '<path d="M3 21h18M4 10h16M12 3l8 5H4zM6 10v8M10 10v8M14 10v8M18 10v8"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
   store: '<path d="M3 9l1.5-5h15L21 9M3 9h18M3 9v11h18V9M9 20v-6h6v6"/>',
@@ -301,8 +305,8 @@ function categorize(raw, merchant, hint) {
 
 /* ================= data ================= */
 const STORE_KEY = 'familyBudget.v1';
-const COLLS = ['incomes', 'txns', 'rules', 'budgets', 'statements', 'goals', 'deposits', 'marks', 'bills', 'funds', 'accounts', 'balances', 'checkins', 'receipts', 'bizIncome', 'miles', 'bizTax'];
-function emptyData() { return {schema: 1, settings: {people: ['Me', 'Wife'], updatedAt: 0}, incomes: [], txns: [], rules: [], budgets: [], statements: [], goals: [], deposits: [], marks: [], bills: [], funds: [], accounts: [], balances: [], checkins: [], receipts: [], bizIncome: [], miles: [], bizTax: []}; }
+const COLLS = ['incomes', 'txns', 'rules', 'budgets', 'statements', 'goals', 'deposits', 'marks', 'bills', 'funds', 'accounts', 'balances', 'checkins', 'receipts', 'bizIncome', 'miles', 'bizTax', 'paystubs', 'taxPay'];
+function emptyData() { return {schema: 1, settings: {people: ['Me', 'Wife'], updatedAt: 0}, incomes: [], txns: [], rules: [], budgets: [], statements: [], goals: [], deposits: [], marks: [], bills: [], funds: [], accounts: [], balances: [], checkins: [], receipts: [], bizIncome: [], miles: [], bizTax: [], paystubs: [], taxPay: []}; }
 function normalize(d) { const e = emptyData(); for (const k of Object.keys(e)) if (d[k] === undefined) d[k] = e[k]; return d; }
 function load() { try { const d = JSON.parse(localStorage.getItem(STORE_KEY)); if (d && d.schema) return normalize(d); } catch (e) {} return emptyData(); }
 let data = load();
@@ -355,7 +359,7 @@ function byMerchant(txs) {
 
 /* ================= UI state & router ================= */
 const VIEWS_META = [['home', 'Home', 'home', 'This month at a glance'], ['tx', 'Spending', 'list', 'Every purchase, tags, splits'], ['bills', 'Bills', 'cal', 'Calendar and reminders'], ['goals', 'Plans', 'target', 'Saving up and yearly costs'],
-  ['money', 'Accounts', 'bank', 'Balances, net worth, emergency fund, debts'], ['biz', 'Business', 'brief', 'Freelance income, expenses and tax'], ['stores', 'Stores', 'store', 'Where you shop'], ['insights', 'Insights', 'bulb', 'Tips and unnecessary purchases'], ['import', 'Import', 'upload', 'Bank and card statements'], ['plan', 'Income', 'plan', 'Pay, budgets and fun money'], ['whatif', 'What if', 'wand', 'Try changes before you make them'], ['year', 'Year', 'chart', 'Year in review and tax export'], ['sync', 'Sync', 'sync', 'Your file, password, backup']];
+  ['money', 'Accounts', 'bank', 'Balances, net worth, emergency fund, debts'], ['biz', 'Business', 'brief', 'Freelance income, expenses and tax'], ['stores', 'Stores', 'store', 'Where you shop'], ['insights', 'Insights', 'bulb', 'Tips and unnecessary purchases'], ['import', 'Import', 'upload', 'Bank and card statements'], ['pay', 'Paychecks', 'pay', 'Pay stubs and every income'], ['tax', 'Taxes', 'tax', 'Your bracket, refund or owe, payments'], ['plan', 'Budgets', 'plan', 'Monthly budgets and fun money'], ['whatif', 'What if', 'wand', 'Try changes before you make them'], ['year', 'Year', 'chart', 'Year in review and tax export'], ['sync', 'Sync', 'sync', 'Your file, password, backup'], ['settings', 'Settings', 'gear', 'Household, where you live, income']];
 const DESK_NAV = ['home', 'tx', 'bills', 'goals', 'money', 'biz', 'insights', 'import'];
 const PHONE_NAV = ['home', 'tx', 'bills', 'goals'];
 const NAV_OF = {review: 'insights', checkin: 'home', dups: 'tx'};
@@ -402,12 +406,12 @@ VIEWS.home = () => {
   const ppl = people().map(p => [p, sum(txs.filter(t => (t.person || 'Joint') === p), t => t.amount)]).filter(x => x[1]);
   const biggest = purchases.slice().sort((a, b) => b.amount - a.amount)[0];
   return `
-  ${checkinCard()}${lastYearCard()}${safeCard()}${paceCard()}${upcomingStrip()}${aheadCard()}${risesCard()}${funCard()}
+  ${yearCheckCard()}${checkinCard()}${lastYearCard()}${safeCard()}${paceCard()}${upcomingStrip()}${aheadCard()}${risesCard()}${funCard()}
   <div class="row" style="margin-bottom:14px"><h1 style="margin:0">${monthLabel(m)}</h1><span class="spacer"></span>${monthSelect(m, 'month')}</div>
   <div class="grid g4">
     <div class="card stat"><div class="lbl">Household income</div><div class="val">${money0(inc)}</div><div class="sub">${data.settings.people.map(p => esc(p) + ' ' + money0(incomeFor(m, p))).join(' · ')}</div></div>
     <div class="card stat"><div class="lbl">Spending</div><div class="val">${money0(sp)}</div><div class="sub">${delta === null ? 'No prior month' : `<span class="${delta > 0 ? 'neg' : 'pos'}">${delta > 0 ? '▲' : '▼'} ${Math.abs(delta).toFixed(0)}%</span> vs ${monthLabel(addMonths(m, -1))}`}${(ly => ly ? `<div class="small faint">${money0(ly)} in ${monthLabel(addMonths(m, -12))}</div>` : '')(spendTotal(addMonths(m, -12)))}</div></div>
-    <div class="card stat"><div class="lbl">Left over</div><div class="val ${net >= 0 ? 'pos' : 'neg'}">${money0(net)}</div><div class="sub">${inc ? `Savings rate ${(net / inc * 100).toFixed(0)}%` : 'Add income on the Income tab'}</div></div>
+    <div class="card stat"><div class="lbl">Left over</div><div class="val ${net >= 0 ? 'pos' : 'neg'}">${money0(net)}</div><div class="sub">${inc ? `Savings rate ${(net / inc * 100).toFixed(0)}%` : 'Add income on the Paychecks page'}</div></div>
     <div class="card stat"><div class="lbl">Purchases</div><div class="val">${purchases.length}</div><div class="sub">Avg ${money(purchases.length ? sum(purchases, t => t.amount) / purchases.length : 0)}${biggest ? ` · Largest ${money0(biggest.amount)}` : ''}</div></div>
   </div>
   <div class="card" style="margin-top:16px"><div class="row"><h2>Income vs spending, last 12 months</h2><span class="spacer"></span><span class="small faint"><span class="sw" style="display:inline-block;background:var(--brand)"></span> Spending &nbsp; <span style="color:var(--sky)">●</span> Income · click a bar to open that month</span></div>${trendChart(m)}</div>
@@ -460,7 +464,7 @@ function welcome() {
     <h1 style="margin-top:14px;color:var(--ink)">Welcome to Budgie Budget</h1>
     <p class="muted" style="max-width:560px;margin:0 auto 20px">Start by adding your household income, then import a statement from your bank. Everything stays on your devices and in the one file you choose.</p>
     <div class="row" style="justify-content:center">
-      <button class="btn primary" data-act="go" data-view="plan">1 · Add income</button>
+      <button class="btn primary" data-act="go" data-view="pay">1 · Add income</button>
       <button class="btn primary" data-act="go" data-view="import">2 · Import a bank statement</button>
       <button class="btn" data-act="go" data-view="sync">3 · Save to a file (this computer or Google Drive)</button>
     </div>
@@ -619,7 +623,7 @@ function buildInsights(txs, ms, months, end) {
   const wants = sum(txs.filter(t => CAT[t.category]?.kind === 2), t => t.amount);
   if (inc && perMo(wants) / inc > .3) out.push({sev: 'med', title: 'Wants are over 30% of income', save: (perMo(wants) - inc * .3) * 12 * .5,
     body: `Wants (dining, shopping, entertainment, subscriptions, travel) are ${(perMo(wants) / inc * 100).toFixed(0)}% of take-home pay, ${money0(perMo(wants))}/month. The 50/30/20 guideline caps wants at 30% (${money0(inc * .3)}). Closing half the gap saves the amount shown.`});
-  if (!inc) out.push({sev: 'low', title: 'Add your income for better advice', save: 0, body: 'With your take-home pay entered, these insights can compare spending to income and the 50/30/20 guideline. <a href="#plan" data-act="go" data-view="plan">Add income</a>.'});
+  if (!inc) out.push({sev: 'low', title: 'Add your income for better advice', save: 0, body: 'With your take-home pay entered, these insights can compare spending to income and the 50/30/20 guideline. <a href="#pay" data-act="go" data-view="pay">Add income</a>.'});
   // Top merchants concentration
   const top = byMerchant(txs.filter(t => t.amount > 0)).slice(0, 5);
   if (top.length) out.push({sev: 'low', title: 'Your 5 biggest stores', save: 0, body: `These take ${(sum(top, e => e.total) / Math.max(1, sum(txs, t => t.amount)) * 100).toFixed(0)}% of all spending. Small changes here have the biggest effect.`,
@@ -791,7 +795,7 @@ VIEWS.goals = () => {
     const faster = r.rem > 0 && extra > 1 && r.status !== 'noinc' && r.ready !== thisMonth() ? readyIn(r.rem, r.monthly + extra) : null;
     const advice = r.status === 'ready' ? `You have the full ${money0(g.cost)} set aside. Tap <b>Bought it</b> when you buy it.`
       : r.status === 'late' ? `The buy-by month (${monthLabel(g.by)}) has passed with ${money0(r.rem)} still to go. Tap the pencil to pick a new month.`
-      : r.status === 'noinc' ? 'Add your take-home pay on the Income tab so the app can tell whether this fits.'
+      : r.status === 'noinc' ? 'Add your take-home pay on the Paychecks page so the app can tell whether this fits.'
       : r.mode === 'auto' ? (!r.ready ? `There's no money free each month for this yet${rows.length > 1 ? ' after your other plans' : ''}. Give it a date or a monthly amount, or cut some spending first.` : r.ready === thisMonth() ? `What you usually have free each month (${money0(r.room)}) already covers it, so you could buy it now and still keep your other plans on track.` : `Putting everything you usually have free (${money0(r.room)} a month) towards it, you could buy it in <b>${monthLabel(r.ready)}</b>. Add a date or a monthly amount to plan it properly.`)
       : r.status === 'short' ? `Setting aside ${money0(r.monthly)} a month would take more than the ${money0(r.room)} you usually have left${rows.length > 1 ? ' after your other plans' : ''}. ${r.room > 0 ? `At ${money0(r.room)} a month it would be ready in <b>${readyIn(r.rem, r.room)}</b>.` : 'Cutting spending first would make room.'}`
       : `Set aside <b>${money0(r.monthly)} a month</b> to buy it in <b>${monthLabel(r.ready)}</b>. That's ${L.left > 0 ? (r.monthly / L.left * 100).toFixed(0) + '% of what you usually have left over' : 'more than you usually have left over'}.`;
@@ -806,7 +810,7 @@ VIEWS.goals = () => {
         <button class="iconbtn" title="Edit" data-act="goalEdit" data-id="${g.id}">${icon('edit')}</button><button class="iconbtn" title="Delete" data-act="goalDel" data-id="${g.id}">${icon('trash')}</button></div></div>`; };
   return `<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Plan a purchase</h1><span class="spacer"></span><button class="btn primary" data-act="goalNew">+ New plan</button></div>
   <div class="grid g3">
-    <div class="card stat"><div class="lbl">Usually left over each month</div><div class="val ${L.left >= 0 ? 'pos' : 'neg'}">${money0(L.left)}</div><div class="sub">${L.inc ? `Average of ${L.ms.map(monthLabel).join(', ')}` : 'Add income on the Income tab'}</div></div>
+    <div class="card stat"><div class="lbl">Usually left over each month</div><div class="val ${L.left >= 0 ? 'pos' : 'neg'}">${money0(L.left)}</div><div class="sub">${L.inc ? `Average of ${L.ms.map(monthLabel).join(', ')}` : 'Add income on the Paychecks page'}</div></div>
     <div class="card stat"><div class="lbl">Set aside for plans &amp; yearly costs</div><div class="val">${money0(used)}<span style="font-size:14px;font-weight:500" class="muted"> /month</span></div><div class="sub">${rows.length} plan${rows.length === 1 ? '' : 's'}, ${live(data.funds).length} yearly cost${live(data.funds).length === 1 ? '' : 's'}</div></div>
     <div class="card stat"><div class="lbl">Still free each month</div><div class="val ${L.left - used >= 0 ? 'pos' : 'neg'}">${L.inc ? money0(L.left - used) : '–'}</div><div class="sub">${!L.inc ? 'Needs your income' : L.left - used < 0 ? 'Your plans need more than you have left over' : 'For savings, emergencies or another plan'}</div></div>
   </div>
@@ -831,7 +835,7 @@ function goalModal(g) {
     let s;
     if (!cost) s = 'Enter a price to see when you can afford it.';
     else if (!rem) s = 'You already have enough saved for this.';
-    else if (!L.inc) s = 'Add your income on the Income tab to see whether this fits.';
+    else if (!L.inc) s = 'Add your income on the Paychecks page to see whether this fits.';
     else if (by) { const n = Math.max(1, monthsBetween(thisMonth(), by) + 1), need = rem / n;
       s = `You'd set aside <b>${money0(need)} a month</b> for ${n} month${n === 1 ? '' : 's'}. ` + (need <= room ? `That fits: you usually have ${money0(room)} a month free.` : `That's more than the ${money0(Math.max(0, room))} a month you usually have free. ${room > 0 ? `At ${money0(room)} a month it's ready in ${readyIn(rem, room)}.` : ''}`); }
     else if (mo) s = `At ${money0(mo)} a month it's ready in <b>${readyIn(rem, mo)}</b>.` + (mo > room ? ` That's more than the ${money0(Math.max(0, room))} a month you usually have free.` : '');
@@ -905,17 +909,8 @@ VIEWS.plan = () => {
   </div>
   <div class="card" style="margin-top:16px"><h2>🎉 Fun money</h2><div class="small muted" style="margin-bottom:8px">A monthly allowance each, no questions asked. Mark purchases as fun money when you edit them; Home shows what's left.</div>
     <div class="row">${data.settings.people.map(p => `<label class="f">${esc(p)} a month<input type="number" min="0" step="10" value="${funOf()[p] || ''}" placeholder="0" data-chg="funAmt" data-p="${esc(p)}" inputmode="decimal" style="max-width:140px"></label>`).join('')}</div></div>
-  <div class="card" style="margin-top:16px"><h2>Income</h2>
-    <div class="small muted" style="margin-bottom:10px">Enter take-home pay (after taxes) per paycheck. Use "One-time" for bonuses, tax refunds or side jobs.</div>
-    ${inc.length ? `<div class="tscroll"><table><tr><th>Person</th><th>Source</th><th class="num">Amount</th><th class="hide-m">How often</th><th class="num">Per month</th><th></th></tr>${inc.map(i => `<tr><td>${esc(i.person)}</td><td>${esc(i.name)}</td><td class="num">${money(i.amount)}</td><td class="hide-m">${FREQ[i.freq][0]}${i.freq === 'once' ? ' · ' + esc(i.date) : ''}</td><td class="num"><b>${i.freq === 'once' ? '–' : money0(monthlyOf(i))}</b></td><td class="num"><button class="iconbtn" data-act="delInc" data-id="${i.id}" title="Remove">${icon('trash')}</button></td></tr>`).join('')}</table></div>` : ''}
-    <div class="row" style="margin-top:12px;align-items:flex-end">
-      <label class="f">Person<select id="iP">${data.settings.people.map(p => `<option>${esc(p)}</option>`).join('')}</select></label>
-      <label class="f" style="flex:1;min-width:140px">Source<input type="text" id="iN" placeholder="e.g. Paycheck – Acme Co"></label>
-      <label class="f">Take-home amount<input type="number" id="iA" step="0.01" min="0" placeholder="0.00" style="width:130px"></label>
-      <label class="f">How often<select id="iF">${Object.entries(FREQ).map(([k, v]) => `<option value="${k}" ${k === 'biweekly' ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
-      <label class="f">Date (one-time)<input type="date" id="iD" value="${todayISO()}"></label>
-      <button class="btn primary" data-act="addInc">Add income</button>
-    </div></div>
+  <div class="card" style="margin-top:16px"><div class="row"><h2 style="margin:0">Income</h2><span class="spacer"></span><button class="btn sm primary" data-act="go" data-view="pay">${icon('pay')} Paychecks &amp; pay stubs</button></div>
+    ${inc.length ? `<table class="small" style="margin-top:8px">${inc.map(i => `<tr><td>${esc(i.person)} · ${esc(i.name)}</td><td class="num">${money(i.amount)} <span class="faint">${FREQ[i.freq][0].toLowerCase()}</span></td><td class="num"><b>${i.freq === 'once' ? '–' : money0(monthlyOf(i)) + '/mo'}</b></td><td class="num"><button class="iconbtn" title="Edit" aria-label="Edit ${esc(i.name)}" data-act="incEdit" data-id="${i.id}">${icon('edit')}</button></td></tr>`).join('')}</table>` : '<div class="empty small">No income yet. Upload a pay stub on the Paychecks page.</div>'}</div>
   <div class="card" style="margin-top:16px"><div class="row"><h2 style="margin:0">Monthly budgets</h2><span class="spacer"></span><button class="btn sm" data-act="suggestBudgets">Suggest budgets (10% under my average)</button></div>
     <div class="small muted" style="margin:6px 0 10px">Set a monthly limit per category. The Home screen shows progress for the month you're viewing.</div>
     <div class="tscroll"><table><tr><th>Category</th><th class="num">3-month avg</th><th class="num hide-m">${String(+thisMonth().slice(0, 4) - 1)} avg</th><th class="num">Monthly budget</th></tr>
@@ -1558,7 +1553,7 @@ function loadDemo() {
     data.txns.push({id: 'demo' + uid(), date: iso(y, mo, 5), rawDesc: 'Payment Thank You-Mobile', amount: -1500, ...parseDesc('Payment Thank You-Mobile'), category: 'Payment', person: 'Joint', source: 'demo', updatedAt: t0});
     if (k === 1) data.txns.push({id: 'demo' + uid(), date: iso(y, mo, 14), rawDesc: 'PURCHASE INTEREST CHARGE', amount: 38.12, merchant: 'Purchase Interest Charge', location: '', category: 'Fees & Interest', person: 'Joint', source: 'demo', updatedAt: t0});
   }
-  if (!live(data.incomes).length) { data.incomes.push({id: 'demo' + uid(), person: data.settings.people[0], name: 'Paycheck (sample)', amount: 2100, freq: 'biweekly', source: 'demo', updatedAt: t0}, {id: 'demo' + uid(), person: data.settings.people[1], name: 'Paycheck (sample)', amount: 1650, freq: 'semimonthly', source: 'demo', updatedAt: t0}); }
+  if (!live(data.incomes).length) { data.incomes.push({id: 'demo' + uid(), person: data.settings.people[0], name: 'Paycheck (sample)', employer: 'Sample Co', amount: 2100, gross: 2950, fed: 260, state: 110, ss: 182.9, med: 42.78, k401: 147.5, health: 106.82, kind: 'job', freq: 'biweekly', source: 'demo', updatedAt: t0}, {id: 'demo' + uid(), person: data.settings.people[1], name: 'Paycheck (sample)', amount: 1650, freq: 'semimonthly', source: 'demo', updatedAt: t0}); }
   if (!live(data.goals).length) { const g1 = 'demo' + uid(); data.goals.push({id: g1, name: 'New laptop (sample)', cost: 1400, saved: 300, by: addMonths(end, 4), monthly: 0, person: 'Joint', note: '', createdAt: t0, source: 'demo', updatedAt: t0}, {id: 'demo' + uid(), name: 'Summer holiday (sample)', cost: 9000, saved: 0, by: '', monthly: 0, person: 'Joint', note: '', createdAt: t0 + 1, source: 'demo', updatedAt: t0}); data.deposits.push({id: 'demo' + uid(), goal: g1, amount: 150, date: todayISO(), source: 'demo', updatedAt: t0}); }
   if (!live(data.bills).length) { const B = (name, amount, category, day, freq = 'monthly', autopay = false) => data.bills.push({id: 'demo' + uid(), name, key: mKey(name), amount, category, freq, anchor: iso(+end.slice(0, 4), +end.slice(5), day), autopay, source: 'demo', updatedAt: t0});
     B('Rent (sample)', 1650, 'Home', 1, 'monthly', true); B('Electric (sample)', 120, 'Utilities & Phone', 18); B('Phone (sample)', 85, 'Utilities & Phone', 22, 'monthly', true); B('Car insurance (sample)', 640, 'Gas & Auto', 26, 'half'); }
@@ -2533,6 +2528,424 @@ document.addEventListener('change', e => { const el = e.target.closest('[data-ch
 document.addEventListener('input', e => { const el = e.target.closest('[data-inp]'); if (el) INP[el.dataset.inp]?.(el, e); });
 document.addEventListener('focusout', () => setTimeout(() => { if (safeRender.pending && !$('#app').contains(document.activeElement)) { safeRender.pending = false; render(); } }, 0));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+/* ================= pay stubs, income sources, where you live and taxes ================= */
+// An income may carry what one paycheck looks like: gross, each tax, each deduction, and take-home (amount).
+const PAY_PARTS = [
+  ['fed', 'Federal income tax', 'tax'], ['state', 'State income tax', 'tax'], ['local', 'Local / city tax', 'tax'],
+  ['ss', 'Social Security', 'tax'], ['med', 'Medicare', 'tax'], ['sdi', 'State disability / family leave', 'tax'],
+  ['k401', '401(k) / 403(b) (before tax)', 'save'], ['roth', 'Roth 401(k) (after tax)', 'save'], ['hsa', 'HSA', 'ben'], ['fsa', 'FSA / dependent care', 'ben'],
+  ['health', 'Medical insurance', 'ben'], ['dental', 'Dental', 'ben'], ['vision', 'Vision', 'ben'], ['other', 'Other deductions', 'oth']];
+const PART_GROUP = {tax: ['Taxes', 'var(--bad)'], save: ['Retirement savings', 'var(--sun, #e0b43c)'], ben: ['Health & benefits', 'var(--sky, #6aa9d8)'], oth: ['Other', 'var(--faint, #999)']};
+const PERIODS = {weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12, annual: 1};
+const perYear = i => PERIODS[i.freq] || 0;
+const INC_KIND = {job: 'Job (paycheck with taxes taken out)', other: 'Other taxable income (rent, side job, interest…)', untaxed: 'Not taxed (child support, gifts…)'};
+const incKind = i => i.kind || 'job';
+const partsSum = (i, grp) => sum(PAY_PARTS.filter(p => !grp || p[2] === grp), p => +i[p[0]] || 0);
+const hasStub = i => +i.gross > 0;
+const reviewedYear = i => i.reviewed || +new Date(i.updatedAt || Date.now()).getFullYear();
+
+/* ---- reading a pay stub (PDF text or pasted text) ---- */
+const MONEY_TOK = /^\(?-?\$?-?\d{1,3}(?:,\d{3})*\.\d{2}\)?-?$|^\(?-?\$?\d+\.\d{2}\)?-?$/;
+const moneyVal = t => +t.replace(/[$,()\-]/g, '');
+const STUB_SKIP = /taxable|subject\s*wages|allowance|exemption|filing\s*status|marital|status\b|total\s*(deductions|taxes|withholdings|pre|post|employee\s*taxes|benefits)|employer|\ber\b|company\s*contrib|match|rate\b|accrual|balance|pto|vacation|sick|hours/i;
+const STUB_RX = [
+  ['gross', /\b(total\s+)?gross\b|total\s*(earnings|pay\b|hours\s*and\s*earnings)/i],
+  ['net', /\bnet\s*(pay|check|amount|earnings)?\b|take[\s-]*home|total\s*direct\s*deposit/i],
+  ['ss', /social\s*security|\boasdi\b|soc\.?\s*sec|\bss\s*(tax|ee|w\/?h)?\b|fica[\s\-/]*(ss|oasdi)/i],
+  ['med', /medicare|\bmed\s*(\/\s*ee|tax|ee|w\/?h)\b|fica[\s\-/]*(med|hi)\b|\bmwt\b/i],
+  ['sdi', /\bsdi\b|disability|\bpfl\b|paid\s*family|\bfli\b|family\s*leave|\bsui\b|\bsuta\b|\bui\s*(ee|tax)|wa\s*cares|\bvpdi\b|\bpfml\b/i],
+  ['local', /\blocal\b|\bcity\b|county|school\s*dist|\bpsd\b|\bnyc\b|yonkers|philadelphia|\blit\b|municipal|occupational|\beit\b|\blst\b/i],
+  ['state', /state\s*(income|tax|withholding|w\/?h|it\b)|\bsitw?\b|\bswt\b|\bpit\b/i],
+  ['stateCode', /\b(A[LKZR]|C[AOT]|D[EC]|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMY]|O[HKR]|PA|RI|S[CD]|UT|V[AT]|W[AIV])\b(?:\s*[Ss][Tt][Aa][Tt][Ee])?\s*([Ii][Nn][Cc][Oo][Mm][Ee]|[Ww][Ii][Tt][Hh][Hh][Oo][Ll][Dd]|W\/?H|[Tt][Aa][Xx]|SIT|SWT|PIT|IT\b)/],
+  ['fed', /federal|\bfed\b|\bfitw?\b|\bfwt\b/i],
+  ['local', /^(?!.*(sales|property)).*\b(income\s*tax|tax\s*w\/?h|withholding)\b/i],   // a tax line that isn't federal or a state: a city or county tax
+  ['roth', /roth/i],
+  ['k401', /401\s*\(?k|403\s*\(?b|\b457\b|\btsp\b|retire|pension|\brsp\b/i],
+  ['hsa', /\bhsa\b|health\s*sav/i],
+  ['fsa', /\bfsa\b|flex(ible)?\s*spend|dep(endent)?\s*care|\bdcap\b/i],
+  ['dental', /dental|\bden\b/i],
+  ['vision', /vision|\bvis\b/i],
+  ['health', /medical|health|\bmed\s*(ins|pre|plan)|\bhmo\b|\bppo\b|\bhdhp\b/i],
+  ['other', /union|dues|garnish|loan|life|\bad&?d\b|parking|transit|commuter|espp|stock|charit|united\s*way|legal|accident|critical|hospital|cancer|pet\s*ins|ltd\b|std\b|\bgtl\b/i]];
+const DATE_RX = /\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b|\b(\d{4})-(\d{2})-(\d{2})\b|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})\b/gi;
+const MONS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function datesIn(s) {
+  const out = []; for (const m of s.matchAll(DATE_RX)) {
+    if (m[1]) { let y = +m[3]; if (y < 100) y += 2000; out.push(`${y}-${pad(+m[1])}-${pad(+m[2])}`); }
+    else if (m[4]) out.push(`${m[4]}-${m[5]}-${m[6]}`);
+    else out.push(`${m[9]}-${pad(MONS.indexOf(m[7].slice(0, 3).toLowerCase()) + 1)}-${pad(+m[8])}`);
+  } return out.filter(d => /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d));
+}
+// Split a line into [label, numbers] items, so two columns side by side ("Regular 80.00 2,000.00   Federal Income Tax 245.10") both count.
+function stubItems(line) {
+  const items = []; let cur = null;
+  for (const tok of line.replace(/\$\s+/g, '$').split(/\s+/).map(t => t.replace(/\*+$/, '')).filter(Boolean)) {
+    if (MONEY_TOK.test(tok)) { if (!cur) cur = {label: '', nums: []}; cur.nums.push(moneyVal(tok)); continue; }
+    if (/^[\d.,%:\-\/]+$/.test(tok)) { if (cur && cur.nums.length) cur.extra = true; continue; }   // hours, rates, dates
+    if (!cur || cur.nums.length) { cur = {label: '', nums: []}; items.push(cur); }
+    cur.label += (cur.label ? ' ' : '') + tok;
+  }
+  return items.filter(x => x.label);
+}
+function parseStub(text) {
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean), all = lines.join('\n');
+  const hasYTD = /\bytd\b|year[\s-]*to[\s-]*date/i.test(all);
+  const s = {}, found = {}, ytd = {};
+  const take = (k, it) => {
+    if (found[k] || !it.nums.length) return;
+    const n = it.nums, cur = hasYTD && n.length >= 2 ? n[n.length - 2] : hasYTD && n.length === 1 && k === 'gross' && it.extra ? n[0] : n[hasYTD && n.length >= 2 ? n.length - 2 : n.length - 1];
+    s[k] = Math.abs(cur); found[k] = true; if (hasYTD && n.length >= 2) ytd[k] = Math.abs(n[n.length - 1]);
+  };
+  for (const line of lines) for (const it of stubItems(line)) {
+    const L = it.label;
+    if (/\bnet\b/i.test(L) && STUB_RX[1][1].test(L) && !/taxable/i.test(L)) { take('net', it); continue; }
+    if (STUB_SKIP.test(L) && !/gross\s*pay/i.test(L)) continue;
+    for (const [k, rx] of STUB_RX) if (rx.test(L)) { const key = k === 'stateCode' ? 'state' : k;
+      if (['other', 'health', 'dental', 'vision', 'hsa', 'fsa', 'k401', 'roth', 'sdi', 'local'].includes(key) && found[key]) { // several lines of the same kind add up
+        const n = it.nums; if (n.length) s[key] += Math.abs(hasYTD && n.length >= 2 ? n[n.length - 2] : n[n.length - 1]); }
+      else take(key, it); break; }
+  }
+  // Summary tables: "Gross Pay  Pre Tax Deductions  Employee Taxes  Post Tax Deductions  Net Pay" then "Current 2,000.00 …"
+  if (!s.gross || !s.net) for (let i = 0; i < lines.length - 1; i++) {
+    const h = lines[i]; if (!/gross/i.test(h) || !/net\s*pay/i.test(h) || (h.match(/\d+\.\d{2}/g) || []).length) continue;
+    const cols = [...h.matchAll(/gross(\s*pay)?|pre[\s-]*tax(\s*deductions)?|(employee\s*)?taxes|post[\s-]*tax(\s*deductions)?|deductions|net\s*pay/gi)].map(m => m[0].toLowerCase());
+    for (let j = i + 1; j < Math.min(lines.length, i + 4); j++) { const n = (lines[j].match(/-?\$?\d{1,3}(?:,\d{3})*\.\d{2}|-?\$?\d+\.\d{2}/g) || []).map(moneyVal);
+      if (n.length < cols.length) continue; const isYtd = /ytd|year/i.test(lines[j]);
+      cols.forEach((c, x) => { const k = /gross/.test(c) ? 'gross' : /net/.test(c) ? 'net' : null; if (!k) return; if (isYtd) ytd[k] = ytd[k] || n[x]; else if (!s[k]) s[k] = n[x]; });
+      if (!isYtd && s.gross && s.net) { const y = lines[j + 1] || ''; if (/ytd|year/i.test(y)) { const m = (y.match(/-?\$?\d{1,3}(?:,\d{3})*\.\d{2}|-?\$?\d+\.\d{2}/g) || []).map(moneyVal); cols.forEach((c, x) => { if (/gross/.test(c) && m[x]) ytd.gross = m[x]; if (/net/.test(c) && m[x]) ytd.net = m[x]; }); } break; }
+    }
+  }
+  // dates
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i], d = datesIn(l), nx = datesIn(lines[i + 1] || '');
+    const pm = !s.payDate && l.match(/(pay|check|payment|advice|deposit|issue)\s*(date|day)|\bpaid\s*on\b/i); if (pm) s.payDate = datesIn(l.slice(pm.index))[0] || nx[0];
+    if (/period/i.test(l)) { const ds = d.length ? d : nx;
+      if (ds.length >= 2 && !s.periodStart) { s.periodStart = ds[0]; s.periodEnd = ds[1]; }
+      else if (ds.length === 1) { if (/begin|start|from/i.test(l)) s.periodStart = s.periodStart || ds[0]; else if (/end|thru|through|to\b/i.test(l)) s.periodEnd = s.periodEnd || ds[0]; } }
+  }
+  if (!s.payDate) { const d = datesIn(all).sort(); s.payDate = d[d.length - 1]; }
+  // how often
+  if (/bi[\s-]*weekly|every\s*(two|2)\s*weeks/i.test(all)) s.freq = 'biweekly'; else if (/semi[\s-]*monthly|twice\s*a\s*month/i.test(all)) s.freq = 'semimonthly';
+  else if (/\bweekly\b|week\s*(ending|of)\b/i.test(all)) s.freq = 'weekly'; else if (/\bmonthly\b/i.test(all)) s.freq = 'monthly';
+  else if (s.periodStart && s.periodEnd) { const n = daysBetween(s.periodStart, s.periodEnd) + 1; s.freq = n <= 8 ? 'weekly' : n <= 14 ? 'biweekly' : n <= 17 ? 'semimonthly' : 'monthly'; }
+  else if (s.gross && ytd.gross && s.payDate) { const n = ytd.gross / s.gross, doy = daysBetween(s.payDate.slice(0, 4) + '-01-01', s.payDate) + 1, py = n / (doy / 365);
+    s.freq = Object.entries(PERIODS).filter(e => e[1] > 1).sort((a, b) => Math.abs(a[1] - py) - Math.abs(b[1] - py))[0][0]; }
+  // employer: a line that looks like a company name
+  const co = lines.slice(0, 25).find(l => /\b(inc|llc|l\.l\.c|corp|corporation|company|co|ltd|lp|llp|group|holdings|university|college|school|district|hospital|health\s*system|county|city\s*of|state\s*of|bank)\b\.?/i.test(l) && !/\d+\.\d{2}/.test(l) && l.length < 60);
+  if (co) s.employer = co.replace(/\s{2,}.*/, '').trim();
+  const st = all.match(STUB_RX.find(r => r[0] === 'stateCode')[1]); if (st) s.stateCode = st[1];
+  s.ytd = ytd; s.read = Object.keys(found).length;
+  return s;
+}
+// What one paycheck adds up to, and what's missing
+const stubGap = s => (+s.gross || 0) - partsSum(s) - (+s.amount || +s.net || 0);
+
+/* ---- the pay stub screen ---- */
+function stubStart(incId) {
+  ui.stubFor = incId || '';
+  $('#modal').innerHTML = `<div class="card"><h2>Add a pay stub</h2><div class="small muted" style="margin-bottom:12px">Budgie reads the gross pay, every tax and deduction, and your take-home. It all stays on this device.</div>
+    <div class="grid" style="gap:10px"><button class="btn primary" data-act="stubPick">${icon('upload')} Choose the pay stub (PDF or photo)</button>
+    <label class="f">Or paste the text of the pay stub<textarea id="stubTxt" rows="5" placeholder="Open the PDF, select all, copy and paste here"></textarea></label>
+    <div class="row"><button class="btn" data-act="stubPaste">Read the pasted text</button><span class="spacer"></span><button class="btn" data-act="stubManual">Type it in myself</button></div></div>
+    <div class="small faint" style="margin-top:10px">Where to find it: your payroll site (ADP, Paychex, Gusto, Workday, UKG…) → <i>Pay</i> or <i>Pay statements</i> → download the PDF.</div></div>`;
+  $('#modal').classList.add('show');
+}
+async function stubFromFile(f) {
+  if (!f) return;
+  if (/^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name)) { const url = URL.createObjectURL(f); return stubReview({file: f.name, image: url, read: 0}); }
+  const buf = new Uint8Array(await f.arrayBuffer()); let text;
+  if (String.fromCharCode(...buf.subarray(0, 5)) === '%PDF-') { try { text = (await PDF.extract(buf)).join('\n'); } catch (e) { return toast(e.message + '. Paste the text or type it in instead.', 6000); } }
+  else text = new TextDecoder().decode(buf);
+  const s = parseStub(text); s.file = f.name;
+  if (!s.read) toast('Couldn\'t read this pay stub. Fill in the boxes from the stub.', 5000);
+  stubReview(s);
+}
+function stubReview(s) {
+  const inc = ui.stubFor ? getLive(data.incomes, ui.stubFor) : null;
+  const match = inc || (s.employer && live(data.incomes).find(i => i.employer && i.employer.toLowerCase() === s.employer.toLowerCase()));
+  s = Object.assign({person: match?.person || data.settings.people[0], employer: match?.employer || '', freq: match?.freq || 'biweekly', payDate: todayISO()}, s, {amount: s.net ?? s.amount});
+  ui.stub = s; ui.stubInc = match ? match.id : '';
+  const num = (k, l) => `<label class="f">${l}<input type="number" step="0.01" min="0" inputmode="decimal" data-inp="stubF" data-k="${k}" value="${s[k] ?? ''}" placeholder="0.00"></label>`;
+  $('#modal').innerHTML = `<div class="card" style="max-width:620px"><h2>Check the pay stub</h2>
+    <div class="small muted" style="margin-bottom:10px">${s.read ? `Found ${s.read} amounts in ${esc(s.file || 'the text')}. Check the numbers against the stub; fix anything that's off.` : s.image ? 'Budgie can\'t read photos yet, so copy the numbers from the picture into the boxes.' : 'Copy the numbers from the stub into the boxes. Leave out anything that isn\'t on it.'}</div>
+    ${s.image ? `<img src="${s.image}" alt="Pay stub" style="width:100%;max-height:300px;object-fit:contain;border-radius:12px;margin-bottom:10px;background:var(--chip)">` : ''}
+    <div class="grid g2" style="gap:10px">
+      <label class="f">Whose pay<select id="sP">${data.settings.people.map(p => `<option ${p === s.person ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
+      <label class="f">Income it belongs to<select id="sI"><option value="">A new income</option>${live(data.incomes).filter(i => incKind(i) === 'job' && i.freq !== 'once').map(i => `<option value="${i.id}" ${i.id === ui.stubInc ? 'selected' : ''}>${esc(i.person)} · ${esc(i.name)}</option>`).join('')}</select></label>
+      <label class="f">Employer<input type="text" id="sE" value="${esc(s.employer || '')}" placeholder="e.g. Acme Co"></label>
+      <label class="f">Pay date<input type="date" id="sD" value="${esc(s.payDate || '')}"></label>
+      <label class="f">How often you're paid<select id="sF">${Object.entries(PERIODS).filter(e => e[1] > 1).map(([k]) => `<option value="${k}" ${k === s.freq ? 'selected' : ''}>${FREQ[k][0]}</option>`).join('')}</select></label>
+      ${num('gross', '<b>Gross pay</b> (before anything comes out)')}
+    </div>
+    <h3 style="margin:14px 0 6px">Taxes taken out</h3><div class="grid g3" style="gap:10px">${PAY_PARTS.filter(p => p[2] === 'tax').map(p => num(p[0], p[1])).join('')}</div>
+    <h3 style="margin:14px 0 6px">Deductions</h3><div class="grid g3" style="gap:10px">${PAY_PARTS.filter(p => p[2] !== 'tax').map(p => num(p[0], p[1])).join('')}</div>
+    <div class="grid g2" style="gap:10px;margin-top:14px">${num('amount', '<b>Take-home (net pay)</b>')}<div id="stubCheck" class="small" style="align-self:end;padding-bottom:10px"></div></div>
+    ${Object.keys(s.ytd || {}).length ? `<div class="small faint" style="margin-top:6px">Year to date on this stub: ${Object.entries(s.ytd).map(([k, v]) => `${k === 'gross' ? 'gross' : k === 'net' ? 'take-home' : (PAY_PARTS.find(p => p[0] === k) || [k, k])[1].toLowerCase()} ${money0(v)}`).join(' · ')}</div>` : ''}
+    <div class="row" style="margin-top:14px"><button class="btn" data-act="closeModal">Cancel</button><span class="spacer"></span><button class="btn primary" data-act="stubSave">Save pay stub</button></div></div>`;
+  $('#modal').classList.add('show'); stubCheck();
+}
+function stubCheck() {
+  const s = ui.stub, el = $('#stubCheck'); if (!el) return;
+  if (!(+s.gross)) { el.innerHTML = '<span class="muted">Add the gross pay to see the breakdown.</span>'; return; }
+  const gap = stubGap(s);
+  el.innerHTML = Math.abs(gap) < 0.5 ? `<span class="pos">✓ Adds up: ${money(s.gross)} − ${money(partsSum(s))} = ${money(s.amount)}</span>`
+    : !(+s.amount) ? `<span class="muted">Take-home would be ${money(s.gross - partsSum(s))}</span>`
+    : `<span class="neg">${money(Math.abs(gap))} ${gap > 0 ? 'not accounted for. Is a deduction missing? It will be saved as "Other deductions".' : 'too much taken out. Check the numbers.'}</span>`;
+}
+function stubSave() {
+  const s = ui.stub, t0 = now(), gross = +s.gross || 0, net = +s.amount || 0;
+  if (!net && !gross) return toast('Enter at least the take-home pay');
+  const gap = stubGap(s); if (gross && net && gap > 0.5) s.other = Math.round(((+s.other || 0) + gap) * 100) / 100;
+  const vals = Object.fromEntries(PAY_PARTS.map(p => [p[0], +s[p[0]] || 0]));
+  const person = $('#sP').value, employer = $('#sE').value.trim(), freq = $('#sF').value, payDate = $('#sD').value || todayISO();
+  const take = net || Math.round((gross - partsSum(vals)) * 100) / 100;
+  let inc = getLive(data.incomes, $('#sI').value);
+  const fields = {person, employer, freq, amount: take, gross, ...vals, kind: 'job', reviewed: +payDate.slice(0, 4), updatedAt: t0};
+  if (inc) Object.assign(inc, fields); else { inc = {id: 'i' + uid(), name: employer ? 'Paycheck – ' + employer : 'Paycheck', ...fields}; data.incomes.push(inc); }
+  const stub = {id: 'ps' + uid(), income: inc.id, person, employer, payDate, freq, gross, net: take, ...vals, ytd: s.ytd || {}, file: s.file || '', updatedAt: t0};
+  data.paystubs.push(stub); inc.stub = stub.id;
+  if (s.stateCode && !(data.settings.tax || {}).state && STATE_TAX[s.stateCode]) { data.settings.tax = {...(data.settings.tax || {}), state: s.stateCode, setAt: +todayISO().slice(0, 4)}; data.settings.updatedAt = t0; }
+  save(); closeModal(); go('pay'); toast(`Saved. ${inc.person}'s pay is ${money(take)} take-home ${FREQ[freq][0].toLowerCase()}.`);
+}
+
+/* ---- the income editor (the manual setting for every income) ---- */
+function incModal(id) {
+  const i = id ? getLive(data.incomes, id) : {person: data.settings.people[0], name: '', freq: 'biweekly', kind: 'job', amount: ''};
+  const num = (k, l) => `<label class="f">${l}<input type="number" step="0.01" min="0" inputmode="decimal" id="ie_${k}" value="${i[k] || ''}" placeholder="0.00"></label>`;
+  $('#modal').innerHTML = `<div class="card" style="max-width:620px"><h2>${id ? 'Edit ' + esc(i.name) : 'Add an income'}</h2>
+    <div class="grid g2" style="gap:10px">
+      <label class="f">Whose<select id="ieP">${data.settings.people.map(p => `<option ${p === i.person ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
+      <label class="f">Name<input type="text" id="ieN" value="${esc(i.name || '')}" placeholder="e.g. Paycheck – Acme Co"></label>
+      <label class="f">Kind<select id="ieK">${Object.entries(INC_KIND).map(([k, v]) => `<option value="${k}" ${k === incKind(i) ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="f">Employer or payer<input type="text" id="ieE" value="${esc(i.employer || '')}" placeholder="optional"></label>
+      <label class="f">How often<select id="ieF">${Object.entries(FREQ).map(([k, v]) => `<option value="${k}" ${k === i.freq ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
+      <label class="f">Date (one-time) or first payday<input type="date" id="ieD" value="${esc(i.date || i.start || '')}"></label>
+      ${num('amount', '<b>Take-home</b> per payment')}${num('gross', 'Gross per payment (before taxes)')}
+    </div>
+    <details style="margin-top:12px" ${hasStub(i) ? 'open' : ''}><summary class="small" style="cursor:pointer"><b>Taxes and deductions per paycheck</b> (from the pay stub)</summary>
+      <div class="grid g3" style="gap:10px;margin-top:8px">${PAY_PARTS.map(p => num(p[0], p[1])).join('')}</div></details>
+    <div class="row" style="margin-top:14px">${id ? `<button class="btn" data-act="incDel" data-id="${i.id}">Remove</button><button class="btn" data-act="stubFor" data-id="${i.id}">${icon('upload')} Upload a pay stub</button>` : ''}<span class="spacer"></span><button class="btn" data-act="closeModal">Cancel</button><button class="btn primary" data-act="incSave" data-id="${id || ''}">Save</button></div></div>`;
+  $('#modal').classList.add('show');
+}
+function incSave(el) {
+  const v = k => parseFloat($('#ie_' + k).value) || 0, gross = v('gross'), parts = Object.fromEntries(PAY_PARTS.map(p => [p[0], v(p[0])]));
+  let amount = v('amount'); if (!amount && gross) amount = Math.round((gross - partsSum(parts)) * 100) / 100;
+  if (!(amount > 0)) return toast('Enter the take-home amount (or the gross and deductions)');
+  const freq = $('#ieF').value, d = $('#ieD').value, t0 = now();
+  const f = {person: $('#ieP').value, name: $('#ieN').value.trim() || 'Income', kind: $('#ieK').value, employer: $('#ieE').value.trim(), freq, amount, gross, ...parts, date: freq === 'once' ? d : '', start: freq === 'once' ? '' : d, reviewed: +todayISO().slice(0, 4), updatedAt: t0};
+  const i = getLive(data.incomes, el.dataset.id); if (i) Object.assign(i, f); else data.incomes.push({id: 'i' + uid(), ...f});
+  save(); closeModal(); render(); toast('Income saved');
+}
+
+/* ---- pay breakdown ---- */
+function payBar(i, mult) {
+  const g = +i.gross || 0; if (!g) return '';
+  const segs = [...Object.entries(PART_GROUP).map(([k, [l, c]]) => [l, partsSum(i, k), c]), ['Take-home', +i.amount || 0, 'var(--brand)']].filter(s => s[1] > 0);
+  return `<div class="bar" style="height:14px;display:flex;overflow:hidden;margin:8px 0 6px">${segs.map(s => `<span title="${s[0]} ${money(s[1] * mult)}" style="position:static;display:block;height:100%;width:${s[1] / g * 100}%;background:${s[2]}"></span>`).join('')}</div>
+    <div class="small row" style="gap:4px 14px">${segs.map(s => `<span><span class="sw" style="display:inline-block;background:${s[2]}"></span> ${s[0]} <b>${money0(s[1] * mult)}</b> <span class="faint">${(s[1] / g * 100).toFixed(0)}%</span></span>`).join('')}</div>`;
+}
+function incomeCard(i) {
+  const n = perYear(i), last = live(data.paystubs).filter(s => s.income === i.id).sort((a, b) => b.payDate.localeCompare(a.payDate))[0];
+  return `<div class="card"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div style="flex:1;min-width:0"><h2 style="margin:0 0 2px">${esc(i.name)}</h2>
+      <div class="small faint">${esc(i.person)} · ${FREQ[i.freq][0]}${i.employer ? ' · ' + esc(i.employer) : ''}${incKind(i) !== 'job' ? ' · ' + (incKind(i) === 'untaxed' ? 'not taxed' : 'other taxable income') : ''}</div></div>
+      <button class="iconbtn" title="Edit" aria-label="Edit ${esc(i.name)}" data-act="incEdit" data-id="${i.id}">${icon('edit')}</button></div>
+    <div class="row" style="margin-top:10px;align-items:baseline"><div><div class="small muted">Take-home</div><b style="font-size:1.35em">${money(i.amount)}</b> <span class="small faint">${i.freq === 'once' ? esc(i.date || '') : money0(i.amount * n) + '/yr'}</span></div>
+      ${hasStub(i) ? `<span class="spacer"></span><div style="text-align:right"><div class="small muted">Gross</div><b>${money(i.gross)}</b> <span class="small faint">${money0(i.gross * n)}/yr</span></div>` : ''}</div>
+    ${hasStub(i) ? payBar(i, n || 1) + `<details style="margin-top:8px"><summary class="small" style="cursor:pointer">Every line, per paycheck and per year</summary><table class="small" style="margin-top:6px">${PAY_PARTS.filter(p => +i[p[0]]).map(p => `<tr><td>${p[1]}</td><td class="num">${money(i[p[0]])}</td><td class="num faint">${money0(i[p[0]] * n)}/yr</td></tr>`).join('')}<tr><td><b>Take-home</b></td><td class="num"><b>${money(i.amount)}</b></td><td class="num faint">${money0(i.amount * n)}/yr</td></tr></table></details>`
+      : incKind(i) === 'job' && i.freq !== 'once' ? `<div class="small muted" style="margin-top:8px">Add a pay stub to see the taxes and deductions behind this paycheck.</div>` : ''}
+    <div class="row" style="margin-top:10px;gap:8px">${incKind(i) === 'job' && i.freq !== 'once' ? `<button class="btn sm" data-act="stubFor" data-id="${i.id}">${icon('upload')} ${hasStub(i) ? 'New pay stub' : 'Add pay stub'}</button>` : ''}<span class="spacer"></span><span class="small faint">${last ? 'Last stub ' + shortDate(last.payDate) : ''}</span></div></div>`;
+}
+VIEWS.pay = () => {
+  const inc = live(data.incomes).sort((a, b) => a.person.localeCompare(b.person) || b.amount * perYear(b) - a.amount * perYear(a)), Y = todayISO().slice(0, 4);
+  const reg = inc.filter(i => i.freq !== 'once'), withStub = reg.filter(hasStub);
+  const tot = {}; for (const i of withStub) { tot.gross = (tot.gross || 0) + i.gross * perYear(i); for (const p of PAY_PARTS) tot[p[0]] = (tot[p[0]] || 0) + (+i[p[0]] || 0) * perYear(i); tot.amount = (tot.amount || 0) + i.amount * perYear(i); }
+  const stubs = live(data.paystubs).sort((a, b) => b.payDate.localeCompare(a.payDate));
+  const ytd = {}; for (const i of reg) { const s = stubs.find(x => x.income === i.id && x.payDate.startsWith(Y) && Object.keys(x.ytd || {}).length); if (s) for (const [k, v] of Object.entries(s.ytd)) ytd[k] = (ytd[k] || 0) + v; }
+  return `${yearCheckCard()}<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Paychecks &amp; income</h1><span class="spacer"></span><button class="btn" data-act="incEdit">+ Add income</button><button class="btn primary" data-act="stubFor">${icon('upload')} Upload a pay stub</button></div>
+  <div class="small muted" style="margin:-4px 0 12px">Every income in the household: both paychecks, side jobs, rent, benefits. Upload a pay stub and Budgie fills in the taxes and deductions.</div>
+  ${withStub.length ? `<div class="card" style="margin-bottom:16px"><div class="row"><h2 style="margin:0">Household pay this year</h2><span class="spacer"></span><span class="small faint">from ${withStub.length} paycheck${withStub.length === 1 ? '' : 's'} with a stub</span></div>
+    <div class="grid g4" style="margin-top:10px"><div><div class="small muted">Gross</div><b style="font-size:1.3em">${money0(tot.gross)}</b></div><div><div class="small muted">Taxes</div><b style="font-size:1.3em">${money0(partsSum(tot, 'tax'))}</b></div><div><div class="small muted">Saved &amp; benefits</div><b style="font-size:1.3em">${money0(partsSum(tot, 'save') + partsSum(tot, 'ben'))}</b></div><div><div class="small muted">Take-home</div><b style="font-size:1.3em" class="pos">${money0(tot.amount)}</b></div></div>
+    ${payBar(tot, 1)}<div class="small faint" style="margin-top:6px">A year at the current pay. ${reg.length > withStub.length ? `${reg.length - withStub.length} income${reg.length - withStub.length === 1 ? ' has' : 's have'} no stub yet and isn't counted here.` : ''}</div></div>` : ''}
+  ${inc.length ? `<div class="grid g2">${inc.map(incomeCard).join('')}</div>` : `<div class="card empty">No income yet. <button class="btn primary sm" data-act="stubFor">Upload a pay stub</button> or <button class="btn sm" data-act="incEdit">add it by hand</button>.</div>`}
+  ${Object.keys(ytd).length ? `<div class="card" style="margin-top:16px"><h2>So far in ${Y} (from the latest stubs)</h2><div class="row small" style="gap:6px 18px">${Object.entries(ytd).map(([k, v]) => `<span>${k === 'gross' ? 'Gross' : k === 'net' ? 'Take-home' : (PAY_PARTS.find(p => p[0] === k) || [k, k])[1]} <b>${money0(v)}</b></span>`).join('')}</div></div>` : ''}
+  ${stubs.length ? `<div class="card" style="margin-top:16px"><h2>Pay stubs</h2><div class="tscroll"><table><tr><th>Pay date</th><th>Whose</th><th class="hide-m">Employer</th><th class="num">Gross</th><th class="num">Taxes</th><th class="num">Take-home</th><th></th></tr>
+    ${stubs.slice(0, ui.stubAll ? 999 : 12).map(s => `<tr><td>${shortDate(s.payDate)}</td><td>${esc(s.person)}</td><td class="hide-m">${esc(s.employer || '')}</td><td class="num">${money(s.gross)}</td><td class="num">${money(partsSum(s, 'tax'))}</td><td class="num"><b>${money(s.net)}</b></td><td class="num"><button class="iconbtn" title="Delete" aria-label="Delete pay stub" data-act="stubDel" data-id="${s.id}">${icon('trash')}</button></td></tr>`).join('')}</table></div>
+    ${stubs.length > 12 && !ui.stubAll ? `<button class="btn sm" style="margin-top:8px" data-act="stubAll">Show all ${stubs.length}</button>` : ''}
+    ${(() => { const byInc = {}; for (const s of stubs) (byInc[s.income] = byInc[s.income] || []).push(s); const ch = Object.values(byInc).map(a => a.length > 1 && a[0].gross && a[1].gross && Math.abs(a[0].gross - a[1].gross) > 1 ? a : null).filter(Boolean);
+      return ch.length ? `<div class="small" style="margin-top:8px">${ch.map(a => `${esc(a[0].person)}'s gross went ${a[0].gross > a[1].gross ? 'up' : 'down'} ${money(Math.abs(a[0].gross - a[1].gross))} (${shortDate(a[1].payDate)} → ${shortDate(a[0].payDate)}), take-home ${a[0].net >= a[1].net ? '+' : '−'}${money(Math.abs(a[0].net - a[1].net))}.`).join(' ')}</div>` : ''; })()}</div>` : ''}`;
+};
+
+/* ---- the yearly question: new tax year, anything changed? ---- */
+function yearCheckCard() {
+  const Y = +todayISO().slice(0, 4), tx = data.settings.tax || {};
+  const due = live(data.incomes).filter(i => i.freq !== 'once' && incKind(i) !== 'untaxed' && reviewedYear(i) < Y);
+  const taxDue = tx.state && (tx.reviewed || tx.setAt || Y) < Y && (tx.setAt || Y) < Y;
+  if (!due.length && !taxDue) return '';
+  return `<div class="card" style="margin-bottom:16px;background:var(--brand2);border-color:transparent"><h2 style="margin:0 0 4px">🐣 It's ${Y}. Has anything changed?</h2>
+    <div class="small muted" style="margin-bottom:10px">A new year often brings raises, new tax withholding and new benefit costs. A quick check keeps your budget and tax estimate right.</div>
+    ${due.map(i => `<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><div style="flex:1;min-width:160px"><b>${esc(i.person)} · ${esc(i.name)}</b><div class="small faint">${money(i.amount)} take-home ${FREQ[i.freq][0].toLowerCase()}${hasStub(i) ? ` · ${money(i.gross)} gross` : ''}</div></div>
+      <button class="btn sm" data-act="incSame" data-id="${i.id}">No change</button><button class="btn sm primary" data-act="stubFor" data-id="${i.id}">New pay stub</button><button class="btn sm" data-act="incEdit" data-id="${i.id}">Edit</button></div>`).join('')}
+    ${taxDue ? `<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><div style="flex:1;min-width:160px"><b>Where you live and file</b><div class="small faint">${taxSummary()}</div></div><button class="btn sm" data-act="taxSame">Still right</button><button class="btn sm" data-act="go" data-view="tax">Change</button></div>` : ''}</div>`;
+}
+
+/* ================= taxes ================= */
+// Federal figures: IRS Rev. Proc. 2025-32 (2026) and 2026-35 (2027); Social Security wage base from SSA.
+const FED = {
+  2026: {br: {single: [0, 12400, 50400, 105700, 201775, 256225, 640600], mfj: [0, 24800, 100800, 211400, 403550, 512450, 768700], hoh: [0, 17700, 67450, 105700, 201750, 256200, 640600]}, std: {single: 16100, mfj: 32200, hoh: 24150}, ctc: 2200, actc: 1700, ssBase: 184500},
+  2027: {br: {single: [0, 12800, 52025, 109125, 208325, 264550, 661375], mfj: [0, 25600, 104050, 218250, 416650, 529100, 793650], hoh: [0, 18250, 69650, 109100, 208300, 264550, 661350]}, std: {single: 16600, mfj: 33200, hoh: 24925}, ctc: 2300, actc: 1800, ssBase: 192300}};
+const FED_RATES = [.10, .12, .22, .24, .32, .35, .37];
+const FILING = {mfj: 'Married, filing jointly', single: 'Single', hoh: 'Head of household', mfs: 'Married, filing separately'};
+// State income tax for 2026 (each state's published rates; brackets are [from, rate]; std/exemptions [single, joint(, per dependent)]; "fed" = the federal standard deduction)
+const STATE_TAX = {"AK":{"name":"Alaska","type":"none","note":"No individual income tax."},"AL":{"name":"Alabama","type":"br","single":[[0,0.02],[500,0.04],[3000,0.05]],"mfj":[[0,0.02],[1000,0.04],[6000,0.05]],"std":[3000,8500],"ex":[1500,3000,1000],"note":"Standard deduction shown is the maximum; it shrinks as AGI rises (single: -$25 per $500 AGI over $25,499, floor $2,500; MFJ: -$175 per $500 over $25,999, floor $5,000). Dependent exemption $1,000 at AGI <= $50k, $500 at $50k-$100k, $300 above. Federal income tax paid is deductible. Local occupational taxes in some cities (e.g. Birmingham 1%)."},"AR":{"name":"Arkansas","type":"br","single":[[0,0],[5600,0.02],[11200,0.03],[16000,0.034],[26400,0.037]],"mfj":[[0,0],[5600,0.02],[11200,0.03],[16000,0.034],[26400,0.037]],"std":[2470,4940],"ex":[0,0,0],"note":"Top rate cut 3.9% -> 3.7% retroactive to Jan 1, 2026 (HB 1001/SB 1, special session, signed May 6, 2026). Brackets shown are the table for net income <= $94,700 (same table for single and joint). Net income > $94,700 uses a different table: 2% on the first $4,700 and 3.7% above, with a bracket-adjustment reduction for net income $94,701-$97,600. Personal tax credit $29 per person ($58 joint) and $29 per dependent, not deductions. Standard deduction $2,470/$4,940 is Tax Foundation's 2026 inflation-adjusted figure."},"AZ":{"name":"Arizona","type":"br","single":[[0,0.025]],"mfj":[[0,0.025]],"std":["fed","fed"],"ex":[0,0,0],"note":"Flat 2.5%. Standard deduction follows federal ($16,100 / $32,200 for 2026): HB 4168 (signed June 2026) updated conformity to the IRC as of Jan 1, 2026 for tax years from 2026 (Tax Foundation's Feb 2026 table showed the pre-OBBBA $8,350/$16,700 before this law). Dependent tax credit $100 per dependent under 17, $25 for 17+, phasing out above $200k/$400k federal AGI."},"CA":{"name":"California","type":"br","single":[[0,0.01],[11456,0.02],[27157,0.04],[42861,0.06],[59498,0.08],[75197,0.093],[384109,0.103],[460927,0.113],[768213,0.123],[1000000,0.133]],"mfj":[[0,0.01],[22912,0.02],[54314,0.04],[85722,0.06],[118996,0.08],[150394,0.093],[768218,0.103],[921854,0.113],[1000000,0.123],[1536426,0.133]],"std":[5900,11800],"ex":[0,0,0],"note":"2026 FTB-indexed schedules (FTB Tax News Oct 2026; 2026 Form 540 tax rate schedules). Rates include the 1% Mental Health Services Tax on taxable income over $1,000,000 (all filers, not indexed). Exemption credits (not deductions): $158 personal ($316 joint), $491 per dependent; phase out at high AGI. Separate SDI payroll withholding of 1.3% on all wages (no cap) is not an income tax."},"CO":{"name":"Colorado","type":"br","single":[[0,0.044]],"mfj":[[0,0.044]],"std":["fed","fed"],"ex":[0,0,0],"note":"Flat 4.4% on federal taxable income (federal standard deduction $16,100 / $32,200 built in). Some cities levy small occupational privilege taxes (e.g. Denver $5.75/month employee)."},"CT":{"name":"Connecticut","type":"br","single":[[0,0.02],[10000,0.045],[50000,0.055],[100000,0.06],[200000,0.065],[250000,0.069],[500000,0.0699]],"mfj":[[0,0.02],[20000,0.045],[100000,0.055],[200000,0.06],[400000,0.065],[500000,0.069],[1000000,0.0699]],"std":[0,0],"ex":[15000,24000,0],"note":"No standard deduction. Personal exemption $15,000 / $24,000 phases out $1,000 per $1,000 of CT AGI above $30,000 (single) / $48,000 (MFJ). Benefit of the 2% bracket is recaptured above $56,500 / $100,500 AGI and additional recapture amounts apply above $105,000 / $210,000 AGI, so high earners pay close to the top rate on all income. Personal tax credits of 1-75% for lower incomes."},"DC":{"name":"District of Columbia","type":"br","single":[[0,0.04],[10000,0.06],[40000,0.065],[60000,0.085],[250000,0.0925],[500000,0.0975],[1000000,0.1075]],"mfj":[[0,0.04],[10000,0.06],[40000,0.065],[60000,0.085],[250000,0.0925],[500000,0.0975],[1000000,0.1075]],"std":["fed","fed"],"ex":[0,0,0],"note":"Same brackets for all filers. Standard deduction follows federal ($16,100 / $32,200 for 2026). DC child tax credit expanded to $1,000 per child for 2026 (decoupling legislation)."},"DE":{"name":"Delaware","type":"br","single":[[0,0],[2000,0.022],[5000,0.039],[10000,0.048],[20000,0.052],[25000,0.0555],[60000,0.066]],"mfj":[[0,0],[2000,0.022],[5000,0.039],[10000,0.048],[20000,0.052],[25000,0.0555],[60000,0.066]],"std":[3250,6500],"ex":[0,0,0],"note":"Same brackets for all filers. Personal credit $110 per person ($220 joint) and per dependent (credit, not deduction). Wilmington levies a 1.25% city wage tax."},"FL":{"name":"Florida","type":"none","note":"No individual income tax."},"GA":{"name":"Georgia","type":"br","single":[[0,0.0499]],"mfj":[[0,0.0499]],"std":[15000,30000],"ex":[0,0,5000],"note":"HB 463 (signed May 11, 2026, effective for tax years from Jan 1, 2026) cut the flat rate 5.19% -> 4.99% and raised the standard deduction from $12,000/$24,000 to $15,000/$30,000 and the dependent exemption from $4,000 to $5,000 (Tax Foundation's Feb 2026 table predates this). Also excludes up to $1,750 of overtime and $1,750 of cash tips for 2026-2028. No personal exemption."},"HI":{"name":"Hawaii","type":"br","single":[[0,0.014],[9600,0.032],[14400,0.055],[19200,0.064],[24000,0.068],[36000,0.072],[48000,0.076],[125000,0.079],[175000,0.0825],[225000,0.09],[275000,0.1],[325000,0.11]],"mfj":[[0,0.014],[19200,0.032],[28800,0.055],[38400,0.064],[48000,0.068],[72000,0.072],[96000,0.076],[250000,0.079],[350000,0.0825],[450000,0.09],[550000,0.1],[650000,0.11]],"std":[8000,16000],"ex":[1144,2288,1144],"note":"Act 46 (2024): 2026 brackets are the same as 2025; standard deduction rises to $8,000 / $16,000 for 2026 (Tax Foundation's table still showed $4,400/$8,800). Personal exemption $1,144 each."},"IA":{"name":"Iowa","type":"br","single":[[0,0.038]],"mfj":[[0,0.038]],"std":["fed","fed"],"ex":[0,0,0],"note":"Flat 3.8% starting from federal taxable income (federal standard deduction applies). Personal/dependent credits $40 each (credit, not deduction). Some school districts levy a small income surtax on state tax liability."},"ID":{"name":"Idaho","type":"br","single":[[0,0],[4811,0.053]],"mfj":[[0,0],[9622,0.053]],"std":["fed","fed"],"ex":[0,0,0],"note":"Flat 5.3% above a 0% band, on income after the federal standard deduction ($16,100 / $32,200 for 2026). The 0% band shown ($4,811 / $9,622) is the 2025 amount; the 2026 indexed amount was not yet published when checked (Dec 2026). Idaho's $205 per-child tax credit expired after 2025."},"IL":{"name":"Illinois","type":"br","single":[[0,0.0495]],"mfj":[[0,0.0495]],"std":[0,0],"ex":[2925,5850,2925],"note":"Flat 4.95%. No standard deduction; exemption allowance $2,925 per person/dependent for 2026, not allowed if AGI exceeds $250,000 (single) / $500,000 (MFJ)."},"IN":{"name":"Indiana","type":"br","single":[[0,0.0295]],"mfj":[[0,0.0295]],"std":[0,0],"ex":[1000,2000,1000],"note":"Flat 2.95% (down from 3.0%). No standard deduction. $1,000 exemption per person; qualifying dependent children get an additional $1,500 ($3,000 in first year). County income taxes apply to nearly all residents, typically about 1.2%-3% of income (average effective rate ~0.35% of AGI per Tax Foundation; many counties ~1.5-2% statutory)."},"KS":{"name":"Kansas","type":"br","single":[[0,0.052],[23000,0.0558]],"mfj":[[0,0.052],[46000,0.0558]],"std":[3605,8240],"ex":[9160,18320,2320],"note":"Two rates. Personal exemption $9,160 single / $18,320 MFJ; $2,320 per dependent. Some localities tax interest/dividends."},"KY":{"name":"Kentucky","type":"br","single":[[0,0.035]],"mfj":[[0,0.035]],"std":[3360,3360],"ex":[0,0,0],"note":"Flat 3.5% (down from 4.0% in 2026). Standard deduction $3,360 per return (not doubled for MFJ; married couples often file separately to get two). Local occupational license taxes are widespread, typically 1%-2.5% of wages (e.g. Louisville ~2.2%, Lexington 2.25%)."},"LA":{"name":"Louisiana","type":"br","single":[[0,0.03]],"mfj":[[0,0.03]],"std":[12875,25750],"ex":[0,0,0],"note":"Flat 3% (since 2025). Standard deduction $12,875 / $25,750 for 2026 (indexed). No personal exemption."},"MA":{"name":"Massachusetts","type":"br","single":[[0,0.05],[1107750,0.09]],"mfj":[[0,0.05],[1107750,0.09]],"std":[0,0],"ex":[4400,8800,1000],"note":"5% on most income plus a 4% surtax on taxable income above $1,107,750 (2026 threshold, same for joint filers). Short-term capital gains taxed at 8.5%. Personal exemption $4,400 / $8,800; dependent $1,000. A ballot measure to cut the rate to 4% was removed from the Nov 2026 ballot by the state supreme court. Paid family/medical leave payroll contribution (~0.46% employee share) is separate."},"MD":{"name":"Maryland","type":"br","single":[[0,0.02],[1000,0.03],[2000,0.04],[3000,0.0475],[100000,0.05],[125000,0.0525],[150000,0.055],[250000,0.0575],[500000,0.0625],[1000000,0.065]],"mfj":[[0,0.02],[1000,0.03],[2000,0.04],[3000,0.0475],[150000,0.05],[175000,0.0525],[225000,0.055],[300000,0.0575],[600000,0.0625],[1200000,0.065]],"std":[3350,6700],"ex":[3200,6400,3200],"note":"New 6.25% and 6.5% brackets since 2025. Flat standard deduction $3,350 / $6,700. Personal exemption $3,200 each, phased out between $100k-$150k AGI (single) / $150k-$200k (MFJ). 2% surtax on capital gains for AGI over $350,000. County ('local') income tax applies to all residents: 2.25%-3.3% of taxable income (most counties ~3.0%-3.2%); add this for a realistic estimate."},"ME":{"name":"Maine","type":"br","single":[[0,0.058],[27400,0.0675],[64850,0.0715],[1000000,0.0915]],"mfj":[[0,0.058],[54850,0.0675],[129750,0.0715],[1500000,0.0915]],"std":[15700,31400],"ex":[5300,10600,0],"note":"2026 brackets per Maine Revenue Services 2026 schedule. Basic standard deduction $15,700 single / $31,400 MFJ for 2026 (36 M.R.S. 5124-C), phased out at higher AGI (starting about $102,250 single / $204,550 MFJ). Personal exemption $5,300 each, phased out at high income. New 2% surcharge (LD 2212, Apr 2026, retroactive to Jan 1, 2026) on taxable income over $1,000,000 single / $1,500,000 joint (the legislative fiscal note said $2,000,000 for joint; MRS guidance says $1.5M). Dependent credit (refundable) instead of exemption: about $300 per dependent ($305/$610 by age were the 2025 amounts)."},"MI":{"name":"Michigan","type":"br","single":[[0,0.0425]],"mfj":[[0,0.0425]],"std":[0,0],"ex":[5900,11800,5900],"note":"Flat 4.25%. No standard deduction; personal exemption $5,900 per person/dependent for 2026. 24 cities levy income tax: Detroit 2.4% residents, most others 1% (residents) / 0.5% (nonresidents)."},"MN":{"name":"Minnesota","type":"br","single":[[0,0.0535],[33310,0.068],[109430,0.0785],[203150,0.0985]],"mfj":[[0,0.0535],[48700,0.068],[193480,0.0785],[337930,0.0985]],"std":[15300,30600],"ex":[0,0,5300],"note":"2026 indexed brackets. Standard deduction reduced for AGI over $244,400. Dependent exemption $5,300. 1% surtax on net investment income over $1 million."},"MO":{"name":"Missouri","type":"br","single":[[0,0],[1348,0.02],[2696,0.025],[4044,0.03],[5392,0.035],[6740,0.04],[8088,0.045],[9436,0.047]],"mfj":[[0,0],[1348,0.02],[2696,0.025],[4044,0.03],[5392,0.035],[6740,0.04],[8088,0.045],[9436,0.047]],"std":["fed","fed"],"ex":[0,0,0],"note":"Same brackets for all filers (2026 indexed); effectively 4.7% for most income. Federal standard deduction applies ($16,100 / $32,200). A portion of federal income tax paid is deductible. Kansas City and St. Louis levy a 1% earnings tax. Voters rejected Amendment 5 (income tax phase-out) in Aug 2026."},"MS":{"name":"Mississippi","type":"br","single":[[0,0],[10000,0.04]],"mfj":[[0,0],[10000,0.04]],"std":[2300,4600],"ex":[6000,12000,1500],"note":"0% on the first $10,000 of taxable income, 4% above (down from 4.4%). Personal exemption $6,000 / $12,000; $1,500 per dependent."},"MT":{"name":"Montana","type":"br","single":[[0,0.047],[47500,0.0565]],"mfj":[[0,0.047],[95000,0.0565]],"std":["fed","fed"],"ex":[0,0,0],"note":"Starts from federal taxable income (federal standard deduction applies). Top rate cut 5.9% -> 5.65% and lower bracket widened for 2026 (HB 337, 2025)."},"NC":{"name":"North Carolina","type":"br","single":[[0,0.0399]],"mfj":[[0,0.0399]],"std":[12750,25500],"ex":[0,0,0],"note":"Flat 3.99% (down from 4.25%)."},"ND":{"name":"North Dakota","type":"br","single":[[0,0],[49575,0.0195],[250400,0.025]],"mfj":[[0,0],[82800,0.0195],[304850,0.025]],"std":["fed","fed"],"ex":[0,0,0],"note":"Starts from federal taxable income (federal standard deduction $16,100 / $32,200 applies). 2026 brackets from the 2026 Form ND-1ES (official)."},"NE":{"name":"Nebraska","type":"br","single":[[0,0.0246],[4130,0.0351],[24760,0.0455]],"mfj":[[0,0.0246],[8250,0.0351],[49530,0.0455]],"std":[8850,17700],"ex":[0,0,0],"note":"Top rate cut 5.2% -> 4.55% for 2026. Personal exemption credit $176 per person ($352 joint) and per dependent (credit, not deduction)."},"NH":{"name":"New Hampshire","type":"none","note":"No tax on wages; the interest and dividends tax was repealed for tax years after 2024, so there is no individual income tax in 2026."},"NJ":{"name":"New Jersey","type":"br","single":[[0,0.014],[20000,0.0175],[35000,0.035],[40000,0.05525],[75000,0.0637],[500000,0.0897],[1000000,0.1075]],"mfj":[[0,0.014],[20000,0.0175],[50000,0.0245],[70000,0.035],[80000,0.05525],[150000,0.0637],[500000,0.0897],[1000000,0.1075]],"std":[0,0],"ex":[1000,2000,1500],"note":"No standard deduction. Exemptions $1,000 per person, $1,500 per dependent. Newark levies a 1% payroll tax on employers (not employees)."},"NM":{"name":"New Mexico","type":"br","single":[[0,0.015],[5500,0.032],[16500,0.043],[33500,0.047],[66500,0.049],[210000,0.059]],"mfj":[[0,0.015],[8000,0.032],[25000,0.043],[50000,0.047],[100000,0.049],[315000,0.059]],"std":["fed","fed"],"ex":[0,0,4000],"note":"Federal standard deduction applies ($16,100 / $32,200). Deduction of $4,000 for each dependent except one."},"NV":{"name":"Nevada","type":"none","note":"No individual income tax."},"NY":{"name":"New York","type":"br","single":[[0,0.039],[8500,0.044],[11700,0.0515],[13900,0.054],[80650,0.059],[215400,0.0685],[1077550,0.0965],[5000000,0.103],[25000000,0.109]],"mfj":[[0,0.039],[17150,0.044],[23600,0.0515],[27900,0.054],[161550,0.059],[323200,0.0685],[2155350,0.0965],[5000000,0.103],[25000000,0.109]],"std":[8000,16050],"ex":[0,0,1000],"note":"FY2026 budget cut the five lowest rates by 0.1 point starting 2026. High earners lose the benefit of lower brackets (tax benefit recapture) above ~$107,650 AGI. Dependent exemption $1,000. New York City residents also pay 3.078%-3.876% city income tax (most middle incomes at 3.819%-3.876%); Yonkers residents pay a 16.75% surcharge on state tax."},"OH":{"name":"Ohio","type":"br","single":[[0,0],[26050,0.0275]],"mfj":[[0,0],[26050,0.0275]],"std":[0,0],"ex":[2400,4800,2400],"note":"New for 2026 (HB 96): 0% on nonbusiness income up to $26,050, flat 2.75% above (was 2.75%/3.125%). No standard deduction. Personal/dependent exemption $2,400 if AGI <= $40k, $2,150 if $40k-$80k, $1,900 if $80k-$500k, none above (credits limited to MAGI <= $500k). Municipal income taxes are near-universal, typically 1%-2.5% of wages (e.g. Columbus, Cleveland 2.5%); many school districts add 0.5%-2%."},"OK":{"name":"Oklahoma","type":"br","single":[[0,0],[3750,0.025],[4900,0.035],[7200,0.045]],"mfj":[[0,0],[7500,0.025],[9800,0.035],[14400,0.045]],"std":[6350,12700],"ex":[1000,2000,1000],"note":"Restructured for 2026 (HB 2764): 0% then three brackets, top rate cut 4.75% -> 4.5%. Brackets not indexed. Personal exemption $1,000 per person/dependent."},"OR":{"name":"Oregon","type":"br","single":[[0,0.0475],[4550,0.0675],[11400,0.0875],[125000,0.099]],"mfj":[[0,0.0475],[9100,0.0675],[22800,0.0875],[250000,0.099]],"std":[2910,5820],"ex":[0,0,0],"note":"2026 indexed lower brackets; top bracket thresholds not indexed. Personal exemption credit $256 per person ($512 joint) and per dependent (credit, not deduction; not allowed if AGI > $100k single / $200k MFJ). Federal income tax paid partially deductible (capped). Statewide transit tax 0.1% of wages. Portland Metro SHS tax 1% and Multnomah County Preschool tax 1.5%-3% apply on taxable income above $125k single / $200k joint."},"PA":{"name":"Pennsylvania","type":"br","single":[[0,0.0307]],"mfj":[[0,0.0307]],"std":[0,0],"ex":[0,0,0],"note":"Flat 3.07%; no standard deduction or exemptions (tax forgiveness credit for low incomes). Local earned income taxes apply almost everywhere, typically about 1%-2% (often 1% municipal + school); Philadelphia wage tax ~3.7% for residents; Pittsburgh 3% total."},"RI":{"name":"Rhode Island","type":"br","single":[[0,0.0375],[82050,0.0475],[186450,0.0599]],"mfj":[[0,0.0375],[82050,0.0475],[186450,0.0599]],"std":[11200,22400],"ex":[5250,10500,5250],"note":"Same brackets for all filers (2026 indexed). Standard deduction and exemptions phase out for modified AGI between about $261,000 and $290,800."},"SC":{"name":"South Carolina","type":"br","single":[[0,0.0199],[30000,0.0521]],"mfj":[[0,0.0199],[30000,0.0521]],"std":[15000,30000],"ex":[0,0,4930],"note":"Restructured for 2026 by H.4216 (signed Mar 30, 2026, retroactive to Jan 1, 2026): 1.99% on taxable income under $30,000 and 5.21% above (tax = 5.21% x income - $966); top rate was 6%. Same brackets for all filers (statute says brackets are indexed; 2026 indexed figure not confirmed). Starting point is now federal AGI; federal standard/itemized deductions replaced by the SC Income Adjusted Deduction (SCIAD): $15,000 single, $22,500 HoH, $30,000 MFJ, reduced proportionally as federal AGI goes from $40,000 to $95,000 (single) or $80,000 to $190,000 (MFJ), zero above. Dependent exemption $4,930 (2026, per Tax Foundation). SC EITC capped at $200."},"SD":{"name":"South Dakota","type":"none","note":"No individual income tax."},"TN":{"name":"Tennessee","type":"none","note":"No individual income tax (Hall tax on interest/dividends fully repealed in 2021)."},"TX":{"name":"Texas","type":"none","note":"No individual income tax."},"UT":{"name":"Utah","type":"br","single":[[0,0.0445]],"mfj":[[0,0.0445]],"std":[0,0],"ex":[0,0,2111],"note":"Flat 4.45% (cut from 4.5%, SB 60, retroactive to Jan 1, 2026). No standard deduction; instead a nonrefundable taxpayer credit of 6% of the federal standard (or itemized) deduction, about $966 single / $1,932 MFJ, phased out at 1.3 cents per $1 of income above roughly $18,000 single / $36,000 MFJ (2025 thresholds; 2026 amounts not confirmed). Dependent exemption $2,111 (2025 amount; 2026 indexed figure not confirmed)."},"VA":{"name":"Virginia","type":"br","single":[[0,0.02],[3000,0.03],[5000,0.05],[17000,0.0575]],"mfj":[[0,0.02],[3000,0.03],[5000,0.05],[17000,0.0575]],"std":[8750,17500],"ex":[930,1860,930],"note":"Same brackets for all filers; effectively 5.75% for most income. Standard deduction $8,750 / $17,500 for 2026. Personal exemption $930 per person/dependent."},"VT":{"name":"Vermont","type":"br","single":[[0,0.0335],[49400,0.066],[119700,0.076],[249700,0.0875]],"mfj":[[0,0.0335],[82500,0.066],[199450,0.076],[304000,0.0875]],"std":[7650,15300],"ex":[5300,10600,5300],"note":"Brackets, standard deduction and exemption shown are the 2025 amounts (Vermont indexes them; 2026 figures were not published when checked; no 2026 law changed the brackets). Extra $1,250 standard deduction per age-65/blind box. If federal AGI > $150,000, tax is at least 3% of federal AGI."},"WA":{"name":"Washington","type":"none","note":"No tax on wages. Taxes long-term capital gains only: 7% above an annual standard deduction (~$278,000 in 2025, indexed) plus an extra 2.9% (9.9% total) on gains over $1 million. WA Cares long-term-care payroll premium 0.58% of wages is separate."},"WI":{"name":"Wisconsin","type":"br","single":[[0,0.035],[15110,0.044],[51950,0.053],[332720,0.0765]],"mfj":[[0,0.035],[20150,0.044],[69260,0.053],[443630,0.0765]],"std":[13960,25840],"ex":[700,1400,700],"note":"2026 indexed brackets. Standard deduction shown is the maximum; it phases out as income rises (to zero at about $136k single / $160k MFJ). Exemption $700 per person/dependent."},"WV":{"name":"West Virginia","type":"br","single":[[0,0.0211],[10000,0.0281],[25000,0.0316],[40000,0.0422],[60000,0.0458]],"mfj":[[0,0.0211],[10000,0.0281],[25000,0.0316],[40000,0.0422],[60000,0.0458]],"std":[0,0],"ex":[2000,4000,2000],"note":"SB 392 (signed Mar 31, 2026) cut all rates about 5% retroactive to Jan 1, 2026 (top 4.82% -> 4.58%). Same brackets for single and joint (married filing separately uses half-size brackets). No standard deduction; $2,000 exemption per person/dependent."},"WY":{"name":"Wyoming","type":"none","note":"No individual income tax."}};
+const fedYear = y => FED[y] ? [y, FED[y]] : (() => { const ks = Object.keys(FED).map(Number), k = ks.filter(x => x <= y).pop() || ks[0]; return [k, FED[k]]; })();
+function bracketTax(income, starts, rates) {
+  let t = 0; for (let i = 0; i < starts.length; i++) { const top = i + 1 < starts.length ? starts[i + 1] : Infinity; if (income > starts[i]) t += (Math.min(income, top) - starts[i]) * rates[i]; } return t;
+}
+const bracketAt = (income, starts) => { let i = 0; while (i + 1 < starts.length && income > starts[i + 1]) i++; return i; };
+function fedTable(y, fs) {
+  const [, F] = fedYear(y);
+  if (fs === 'mfs') return {starts: F.br.mfj.map(x => x / 2), std: F.std.single};
+  return {starts: F.br[fs] || F.br.single, std: F.std[fs] || F.std.single};
+}
+function stateTax(code, fs, agi, deps, Y) {
+  const S = STATE_TAX[code]; if (!S) return {tax: 0, note: 'Pick your state to include state tax.'};
+  if (S.type === 'none') return {tax: 0, rate: 0, taxable: 0, note: S.note};
+  const j = fs === 'mfj' ? 1 : 0, stdv = S.std[j], std = stdv === 'fed' ? fedTable(Y, fs).std : +stdv || 0, ex = (+S.ex[j] || 0) + (+S.ex[2] || 0) * deps;
+  const taxable = Math.max(0, agi - std - ex), br = j ? S.mfj : S.single, starts = br.map(b => b[0]), rates = br.map(b => b[1]);
+  return {tax: bracketTax(taxable, starts, rates), rate: rates[bracketAt(taxable, starts)], taxable, note: S.note};
+}
+const taxSet = () => Object.assign({filing: 'mfj', kids: 0, deps: 0, local: 0, itemized: 0, otherInc: 0, year: +todayISO().slice(0, 4)}, data.settings.tax || {});
+function taxSummary() { const t = taxSet(); return `${STATE_TAX[t.state]?.name || 'State not set'}${t.city ? ', ' + esc(t.city) : ''} · ${FILING[t.filing]}${t.kids ? ` · ${t.kids} child${t.kids == 1 ? '' : 'ren'}` : ''}`; }
+// The whole-year estimate for the household
+function taxEstimate(Y) {
+  const t = taxSet(), fs = t.filing, [fy, F] = fedYear(Y), tab = fedTable(Y, fs), today = todayISO();
+  const jobs = live(data.incomes).filter(i => i.freq !== 'once' && incKind(i) === 'job');
+  const once = live(data.incomes).filter(i => i.freq === 'once' && incKind(i) !== 'untaxed' && (i.date || '').startsWith(Y));
+  const missing = jobs.filter(i => !hasStub(i));
+  const per = {}; let fedWages = 0, ficaWages = 0, fedWH = 0, stateWH = 0, localWH = 0, ficaWH = 0;
+  for (const i of jobs) { const n = perYear(i); if (!hasStub(i)) continue;
+    const g = i.gross * n, pre125 = ((+i.health || 0) + (+i.dental || 0) + (+i.vision || 0) + (+i.hsa || 0) + (+i.fsa || 0)) * n, k401 = (+i.k401 || 0) * n;
+    fedWages += g - pre125 - k401; ficaWages += g - pre125; (per[i.person] = per[i.person] || {fica: 0}).fica += g - pre125;
+    fedWH += (+i.fed || 0) * n; stateWH += (+i.state || 0) * n; localWH += (+i.local || 0) * n; ficaWH += ((+i.ss || 0) + (+i.med || 0)) * n; }
+  const other = sum(live(data.incomes).filter(i => i.freq !== 'once' && incKind(i) === 'other'), i => i.amount * perYear(i)) + sum(once, i => +i.gross || i.amount) + (+t.otherInc || 0);
+  // freelance: profit so far this year, carried to a full year
+  const yStart = Y + '-01-01', yEnd = Y + '-12-31', isNow = today.startsWith(Y), soFar = Math.max(0, bizProfitIn(yStart, isNow ? today : yEnd));
+  const frac = isNow ? Math.max(1 / 12, (daysBetween(yStart, today) + 1) / 365) : 1, biz = isNow && frac >= 2 / 12 ? soFar / frac : soFar;
+  const seBase = biz * 0.9235, ssRoom = Math.max(0, F.ssBase - Math.max(0, ...Object.values(per).map(p => p.fica))), seTax = biz > 400 ? Math.min(seBase, ssRoom) * 0.124 + seBase * 0.029 : 0;
+  const agi = fedWages + other + biz - seTax / 2;
+  const ded = Math.max(tab.std, +t.itemized || 0), qbi = Math.max(0, Math.min(biz - seTax / 2, agi - ded) * 0.2);
+  const taxable = Math.max(0, agi - ded - qbi), income = bracketTax(taxable, tab.starts, FED_RATES), b = bracketAt(taxable, tab.starts);
+  const phase = Math.max(0, Math.ceil((agi - (fs === 'mfj' ? 400000 : 200000)) / 1000) * 50);
+  const credit = Math.max(0, (+t.kids || 0) * F.ctc + (+t.deps || 0) * 500 - phase), nonref = Math.min(credit, income);
+  const refundable = Math.min(credit - nonref, (+t.kids || 0) * F.actc, Math.max(0, (fedWages + biz - 2500) * 0.15));
+  const addMed = Math.max(0, ficaWages + seBase - (fs === 'mfj' ? 250000 : fs === 'mfs' ? 125000 : 200000)) * 0.009;
+  const fedTotal = income - nonref - refundable + seTax + addMed;
+  const st = stateTax(t.state, fs, agi, (+t.kids || 0) + (+t.deps || 0), Y), local = (fedWages + biz) * (+t.local || 0) / 100;
+  const pay = live(data.taxPay).filter(p => p.date.startsWith(Y)), bizQ = sum(live(data.bizTax).filter(q => q.id.startsWith(Y + '-Q')), q => q.amount);
+  const fedPaid = fedWH + bizQ + sum(pay.filter(p => p.kind === 'fed'), p => p.amount), statePaid = stateWH + sum(pay.filter(p => p.kind === 'state'), p => p.amount), localPaid = localWH + sum(pay.filter(p => p.kind === 'local'), p => p.amount);
+  const fica = ficaWages ? Math.min(ficaWages, F.ssBase * Math.max(1, Object.keys(per).length)) * 0.062 + ficaWages * 0.0145 : 0;
+  return {t, fs, fy, tab, b, rate: FED_RATES[b], taxable, agi, ded, qbi, income, nonref, refundable, credit, seTax, addMed, fedTotal, fedWages, ficaWages, other, biz, soFar, st, local, fica, ficaWH,
+    fedWH, stateWH, localWH, bizQ, pay, fedPaid, statePaid, localPaid, fedDiff: fedPaid - fedTotal, stateDiff: statePaid - st.tax, localDiff: localPaid - local, missing, jobs,
+    total: fedTotal + st.tax + local + fica, gross: fedWages + other + biz,
+    atTax: fedPaid - fedTotal + (STATE_TAX[t.state] ? statePaid - st.tax : 0) + (+t.local ? localPaid - local : 0)};
+}
+function taxForm() {
+  const t = taxSet(), opt = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('');
+  return `<div class="grid g3" style="gap:10px">
+    <label class="f">State you live in<select data-chg="taxSet" data-k="state"><option value="">Choose…</option>${Object.entries(STATE_TAX).sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([k, s]) => `<option value="${k}" ${k === t.state ? 'selected' : ''}>${s.name}</option>`).join('')}</select></label>
+    <label class="f">City or county<input type="text" data-chg="taxSet" data-k="city" value="${esc(t.city || '')}" placeholder="optional"></label>
+    <label class="f">Local income tax %<input type="number" step="0.01" min="0" max="10" data-chg="taxSet" data-k="local" value="${t.local || ''}" placeholder="0 for most places" inputmode="decimal"></label>
+    <label class="f">Filing status<select data-chg="taxSet" data-k="filing">${opt(FILING, t.filing)}</select></label>
+    <label class="f">Children under 17<input type="number" min="0" step="1" data-chg="taxSet" data-k="kids" value="${t.kids || 0}" inputmode="numeric"></label>
+    <label class="f">Other dependents<input type="number" min="0" step="1" data-chg="taxSet" data-k="deps" value="${t.deps || 0}" inputmode="numeric"></label>
+    <label class="f">Itemized deductions (if more than the standard)<input type="number" min="0" step="100" data-chg="taxSet" data-k="itemized" value="${t.itemized || ''}" placeholder="0" inputmode="decimal"></label>
+    <label class="f">Other taxable income a year<input type="number" min="0" step="100" data-chg="taxSet" data-k="otherInc" value="${t.otherInc || ''}" placeholder="interest, dividends…" inputmode="decimal"></label>
+  </div>${STATE_TAX[t.state] ? `<div class="small muted" style="margin-top:8px">${esc(STATE_TAX[t.state].note)}</div>` : ''}`;
+}
+function bracketChart(e) {
+  const st = e.tab.starts, top = Math.max(e.taxable * 1.25, st[Math.min(st.length - 1, e.b + 1)] * 1.05, 1), W = 100;
+  const segs = st.map((s, i) => [s, Math.min(i + 1 < st.length ? st[i + 1] : Infinity, top), FED_RATES[i]]).filter(s => s[0] < top);
+  return `<div style="position:relative;margin:26px 0 6px"><div style="display:flex;height:26px;border-radius:10px;overflow:hidden">${segs.map(([a, z, r], i) => `<div title="${(r * 100).toFixed(0)}%: ${money0(a)}–${z === top ? '' : money0(z)}" style="width:${(z - a) / top * W}%;background:${i === e.b ? 'var(--brand)' : 'var(--chip)'};color:${i === e.b ? 'var(--on)' : 'inherit'};font-size:12px;display:flex;align-items:center;justify-content:center;border-right:2px solid var(--card)">${(z - a) / top > .06 ? (r * 100).toFixed(0) + '%' : ''}</div>`).join('')}</div>
+    <div style="position:absolute;top:-20px;left:calc(${Math.min(97, e.taxable / top * 100)}% - 1px);font-size:12px;white-space:nowrap;transform:translateX(-50%)">▼ you</div></div>
+    <div class="small faint">Taxable income ${money0(e.taxable)} · ${e.b + 1 < st.length ? `${money0(st[e.b + 1] - e.taxable)} until the ${(FED_RATES[e.b + 1] * 100).toFixed(0)}% bracket` : 'top bracket'}</div>`;
+}
+const owe = (d, who) => Math.abs(d) < 50 ? `<span class="pos">About even with ${who}</span>` : d > 0 ? `<span class="pos">Refund of about ${money0(d)}</span>` : `<span class="neg">You'd owe about ${money0(-d)}</span>`;
+VIEWS.tax = () => {
+  const years = Object.keys(FED).map(Number), cy = +todayISO().slice(0, 4), Y = ui.taxYear || (years.includes(cy) ? cy : years[years.length - 1]), e = taxEstimate(String(Y)), t = e.t;
+  const rows = (r) => r.filter(Boolean).map(([l, v, cls]) => `<tr><td>${l}</td><td class="num ${cls || ''}">${v}</td></tr>`).join('');
+  const pays = [...e.pay.map(p => ({...p, src: 'p'})), ...live(data.bizTax).filter(q => q.id.startsWith(Y + '-Q')).map(q => ({id: q.id, date: q.date, kind: 'fed', amount: q.amount, note: 'Business quarterly ' + q.id.slice(5), src: 'b'}))].sort((a, b) => a.date.localeCompare(b.date));
+  return `${yearCheckCard()}<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Taxes</h1><span class="spacer"></span><select data-chg="taxYear" aria-label="Tax year">${years.map(y => `<option ${y === Y ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
+  <div class="card"><h2>Where you live and how you file</h2>${taxForm()}</div>
+  ${!e.jobs.length && !e.biz ? `<div class="card empty" style="margin-top:16px">Add your income first. <button class="btn primary sm" data-act="stubFor">Upload a pay stub</button></div>` : `
+  ${e.missing.length ? `<div class="card" style="margin-top:16px;background:var(--brand2);border-color:transparent"><b>${e.missing.map(i => esc(i.person + ' · ' + i.name)).join(', ')}</b> ${e.missing.length === 1 ? 'has' : 'have'} no gross pay yet, so ${e.missing.length === 1 ? "it isn't" : "they aren't"} in the estimate. <button class="btn sm primary" data-act="stubFor" data-id="${e.missing[0].id}">Add a pay stub</button></div>` : ''}
+  <div class="grid g4" style="margin-top:16px">
+    <div class="card stat"><div class="lbl">Federal tax bracket</div><div class="val">${(e.rate * 100).toFixed(0)}%</div><div class="sub">${FILING[e.fs]}${e.fy != Y ? ` · using ${e.fy} figures` : ''}</div></div>
+    <div class="card stat"><div class="lbl">Effective federal rate</div><div class="val">${e.agi > 0 ? (Math.max(0, e.income - e.nonref) / e.agi * 100).toFixed(1) : '0.0'}%</div><div class="sub">income tax ÷ income</div></div>
+    <div class="card stat"><div class="lbl">All taxes this year</div><div class="val">${money0(e.total)}</div><div class="sub">${e.gross > 0 ? (e.total / e.gross * 100).toFixed(0) + '% of what you earn' : ''}</div></div>
+    <div class="card stat"><div class="lbl">At tax time</div><div class="val ${e.atTax >= 0 ? 'pos' : 'neg'}">${e.atTax >= 0 ? '+' : '−'}${money0(Math.abs(e.atTax))}</div><div class="sub">${e.atTax >= 0 ? 'refund' : 'to pay'}, roughly</div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>Your federal bracket</h2>${bracketChart(e)}
+    <div class="small muted" style="margin-top:8px">Only the dollars inside each band are taxed at that rate, so a raise never lowers your take-home.</div></div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h2>Federal ${Y}</h2><table class="small">${rows([
+      ['Wages after pre-tax deductions', money0(e.fedWages)], e.other && ['Other taxable income', money0(e.other)], e.biz && [`Freelance profit${e.soFar !== e.biz ? ' (on pace for the year)' : ''}`, money0(e.biz)], e.seTax && ['− half of self-employment tax', '−' + money0(e.seTax / 2)],
+      ['<b>Adjusted gross income</b>', '<b>' + money0(e.agi) + '</b>'], [e.ded > e.tab.std ? '− Itemized deductions' : '− Standard deduction', '−' + money0(e.ded)], e.qbi && ['− Qualified business income deduction', '−' + money0(e.qbi)],
+      ['<b>Taxable income</b>', '<b>' + money0(e.taxable) + '</b>'], ['Income tax', money0(e.income)], e.credit && ['− Child and dependent credits', '−' + money0(e.nonref + e.refundable)], e.seTax && ['+ Self-employment tax', money0(e.seTax)], e.addMed && ['+ Additional Medicare tax', money0(e.addMed)],
+      ['<b>Federal tax for the year</b>', '<b>' + money0(e.fedTotal) + '</b>'], ['Withheld from paychecks (a full year)', money0(e.fedWH)], (e.bizQ || e.fedPaid - e.fedWH - e.bizQ) && ['Estimated payments made', money0(e.fedPaid - e.fedWH)], ['', owe(e.fedDiff, 'the IRS')]])}</table></div>
+    <div class="card"><h2>${STATE_TAX[t.state]?.name || 'State'} ${Y}</h2><table class="small">${rows([
+      STATE_TAX[t.state] && STATE_TAX[t.state].type !== 'none' && ['Taxable for the state (roughly)', money0(e.st.taxable || 0)], STATE_TAX[t.state] && STATE_TAX[t.state].type !== 'none' && ['Top rate on your income', ((e.st.rate || 0) * 100).toFixed(2).replace(/\.?0+$/, '') + '%'],
+      ['<b>State income tax</b>', '<b>' + money0(e.st.tax) + '</b>'], ['Withheld (a full year)', money0(e.stateWH)], e.statePaid - e.stateWH && ['Estimated payments made', money0(e.statePaid - e.stateWH)], STATE_TAX[t.state] && ['', owe(e.stateDiff, 'the state')],
+      !+t.local && e.localWH > 0 && ['<span class="muted">Your paychecks take out local tax. Enter the local tax % above to include it.</span>', ''],
+      +t.local && ['<b>Local income tax</b> (' + t.local + '%)', '<b>' + money0(e.local) + '</b>'], +t.local && ['Withheld (a full year)', money0(e.localWH)], +t.local && ['', owe(e.localDiff, 'the city')],
+      e.ficaWages && ['Social Security and Medicare (on every paycheck)', money0(e.fica)]])}</table>
+      </div>
+  </div>`}
+  <div class="card" style="margin-top:16px"><div class="row"><h2 style="margin:0">Tax payments</h2><span class="spacer"></span><button class="btn sm primary" data-act="taxPayAdd">+ Add a payment</button></div>
+    <div class="small muted" style="margin:4px 0 8px">Estimated payments, property tax, a bill from last year's return. Paycheck withholding is counted automatically.</div>
+    ${pays.length ? `<table class="small">${pays.map(p => `<tr><td>${shortDate(p.date)}</td><td>${TAXPAY_KIND[p.kind] || p.kind}${p.note ? ` <span class="faint">${esc(p.note)}</span>` : ''}</td><td class="num"><b>${money(p.amount)}</b></td><td class="num">${p.src === 'p' ? `<button class="iconbtn" title="Delete" aria-label="Delete payment" data-act="taxPayDel" data-id="${p.id}">${icon('trash')}</button>` : ''}</td></tr>`).join('')}</table>` : '<div class="empty small">No payments yet.</div>'}</div>
+  <div class="small faint" style="margin-top:12px">An estimate to plan with, not tax advice. It uses the ${e.fy} IRS brackets and standard deduction, and each state's 2026 rates as published, assuming your current pay continues all year. Credits beyond the child tax credit, capital gains and itemizing details aren't included. A tax preparer or the IRS withholding estimator gives the final word.</div>`;
+};
+const TAXPAY_KIND = {fed: 'Federal estimated payment', state: 'State estimated payment', local: 'Local tax payment', property: 'Property tax', other: 'Other tax'};
+function taxPayModal() {
+  $('#modal').innerHTML = `<div class="card"><h2>Add a tax payment</h2><div class="grid" style="gap:10px">
+    <label class="f">What<select id="tpK">${Object.entries(TAXPAY_KIND).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+    <label class="f">Amount<input type="number" id="tpA" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></label>
+    <label class="f">Date paid<input type="date" id="tpD" value="${todayISO()}"></label>
+    <label class="f">Note<input type="text" id="tpN" placeholder="optional, e.g. Q3, county"></label></div>
+    <div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn" data-act="closeModal">Cancel</button><button class="btn primary" data-act="taxPaySave">Save</button></div></div>`;
+  $('#modal').classList.add('show'); setTimeout(() => $('#tpA')?.focus(), 50);
+}
+
+/* ================= settings ================= */
+VIEWS.settings = () => `<h1>Settings</h1>
+  <div class="card"><h2>Who's in the household</h2><div class="row">${data.settings.people.map((p, i) => `<label class="f">Person ${i + 1}<input type="text" value="${esc(p)}" data-chg="personName" data-i="${i}"></label>`).join('')}</div></div>
+  <div class="card" style="margin-top:16px"><h2>Where you live and taxes</h2>${taxForm()}<div class="small faint" style="margin-top:8px">Used for the tax estimate on the <a href="#tax" data-act="go" data-view="tax">Taxes</a> page.</div></div>
+  <div class="card" style="margin-top:16px"><div class="row"><h2 style="margin:0">Income</h2><span class="spacer"></span><button class="btn sm" data-act="incEdit">+ Add income</button><button class="btn sm primary" data-act="stubFor">${icon('upload')} Pay stub</button></div>
+    <div class="small muted" style="margin:4px 0 8px">Change any paycheck by hand: amount, how often, taxes and deductions.</div>
+    ${live(data.incomes).length ? `<table class="small">${live(data.incomes).sort((a, b) => a.person.localeCompare(b.person)).map(i => `<tr><td><b>${esc(i.name)}</b><div class="faint">${esc(i.person)} · ${FREQ[i.freq][0]}</div></td><td class="num">${money(i.amount)}${hasStub(i) ? `<div class="faint">${money(i.gross)} gross</div>` : ''}</td><td class="num"><button class="btn sm" data-act="incEdit" data-id="${i.id}">Edit</button></td></tr>`).join('')}</table>` : '<div class="empty small">No income yet.</div>'}</div>
+  <div class="card" style="margin-top:16px"><h2>Your data</h2><div class="small muted">Saving to a file, Google Drive, password and backups live on the <a href="#sync" data-act="go" data-view="sync">Sync</a> page.</div></div>`;
+
+Object.assign(ACT, {
+  stubFor: el => stubStart(el.dataset.id), stubPick: () => $('#stubIn').click(),
+  stubPaste: () => { const t = $('#stubTxt').value; if (!t.trim()) return toast('Paste the pay stub text first'); const s = parseStub(t); if (!s.read) toast('Couldn\'t read that. Fill in the boxes from the stub.', 5000); stubReview(s); },
+  stubManual: () => stubReview({read: 0}), stubSave, stubAll: () => { ui.stubAll = true; render(); },
+  stubDel: el => { const s = getLive(data.paystubs, el.dataset.id); if (!confirm(`Delete the ${shortDate(s.payDate)} pay stub? The income stays as it is.`)) return; s.deleted = true; s.updatedAt = now(); save(); render(); },
+  incEdit: el => incModal(el.dataset.id), incSave,
+  incDel: el => { const i = getLive(data.incomes, el.dataset.id); if (!confirm(`Remove ${i.name}?`)) return; i.deleted = true; i.updatedAt = now(); save(); closeModal(); render(); },
+  incSame: el => { const i = getLive(data.incomes, el.dataset.id); i.reviewed = +todayISO().slice(0, 4); i.updatedAt = now(); save(); render(); toast('Thanks, kept as it is'); },
+  taxSame: () => { data.settings.tax = {...taxSet(), reviewed: +todayISO().slice(0, 4)}; data.settings.updatedAt = now(); save(); render(); },
+  taxPayAdd: taxPayModal,
+  taxPaySave: () => { const a = parseFloat($('#tpA').value); if (!(a > 0)) return toast('Enter the amount');
+    data.taxPay.push({id: 'tp' + uid(), kind: $('#tpK').value, amount: a, date: $('#tpD').value || todayISO(), note: $('#tpN').value.trim(), updatedAt: now()}); save(); closeModal(); render(); },
+  taxPayDel: el => { const p = getLive(data.taxPay, el.dataset.id); if (!confirm('Delete this payment?')) return; p.deleted = true; p.updatedAt = now(); save(); render(); },
+});
+Object.assign(CHG, {
+  taxSet: el => { const k = el.dataset.k, num = ['kids', 'deps', 'local', 'itemized', 'otherInc'].includes(k); data.settings.tax = {...taxSet(), [k]: num ? Math.max(0, parseFloat(el.value) || 0) : el.value.trim(), setAt: +todayISO().slice(0, 4)}; data.settings.updatedAt = now(); save(); render(); },
+  taxYear: el => { ui.taxYear = +el.value; render(); },
+});
+Object.assign(INP, { stubF: el => { ui.stub[el.dataset.k] = el.value === '' ? '' : +el.value; stubCheck(); } });
+$('#stubIn').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; try { await stubFromFile(f); } catch (err) { toast(err.message, 6000); } });
+
 $('#fileIn').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; try { await readFiles(fs); } catch (err) { toast(err.message, 6000); } });
 $('#jsonIn').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { const {plain} = await openAnyText(await f.text()); const remote = JSON.parse(plain); if (!remote.schema) throw new Error('Not a Budgie Budget file'); const r = mergeData(data, normalize(remote)); data = r.data; save(); render(); toast(`Merged ${f.name} (${r.changed} updates)`); } catch (err) { toast('Could not open: ' + err.message, 5000); } });

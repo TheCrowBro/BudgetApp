@@ -49,6 +49,14 @@ then import them all with one button. A purchase in two files from the same bank
 If you import the same statement twice, the duplicate transactions are skipped. If the statement shows a balance, the app can update one of your
 accounts with it.
 
+## Paychecks and pay stubs
+Every income in the household lives on the **Paychecks** page: both jobs, side jobs, rent, anything else. Upload a pay stub (PDF, or paste its text) and Budgie reads the gross pay, each tax (federal, state, local, Social Security, Medicare, state disability), each deduction (401(k), Roth, HSA, FSA, medical, dental, vision, other) and the take-home, then shows where each paycheck goes over a year. It's tested on made-up stubs in the layouts of ADP, Paychex, Gusto, Workday and a plain small-business stub. Photos can't be read yet, so for a photo you type the numbers in beside the picture. Every income can be changed by hand (the pencil, or **Settings**).
+
+Each new year Budgie asks once whether anything changed: a raise, new withholding, new benefits. Answer per income with *No change*, *New pay stub* or *Edit*.
+
+## Taxes
+**Settings** or **Taxes**: the state you live in, city and local income tax, filing status, children and dependents. The Taxes page estimates the year: your federal bracket (with a chart of where you sit), effective rate, state and local tax, Social Security and Medicare, self-employment tax on business profit, the child tax credit, and whether you're heading for a refund or a bill, from paycheck withholding plus the tax payments you log (business quarterly payments count automatically). It uses the IRS 2026 and 2027 brackets and each state's published 2026 rates. It's a planning estimate, not tax advice.
+
 ## Past years
 When a new year starts, last year folds away but keeps working for you:
 - **Spending** with "All months" shows this year in full and each earlier year as one line (transactions, total, top categories), opened with a tap.
