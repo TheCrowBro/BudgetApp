@@ -22,7 +22,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 let win = null;
 // (Node gives custom schemes no origin, so compare scheme and host)
 const isOurs = url => { try { const u = new URL(url); return u.protocol === 'app:' && u.host === 'budget'; } catch { return false; } };
-const openOut = url => { try { if (new URL(url).protocol === 'https:') shell.openExternal(url).catch(() => {}); } catch { /* not a link */ } };
+const openOut = url => { try { if (['https:', 'mailto:'].includes(new URL(url).protocol)) shell.openExternal(url).catch(() => {}); } catch { /* not a link */ } };
 
 function serve(req) {
   const u = new URL(req.url);

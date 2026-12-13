@@ -412,7 +412,7 @@ VIEWS.home = () => {
   const ppl = people().map(p => [p, sum(txs.filter(t => (t.person || 'Joint') === p), t => t.amount)]).filter(x => x[1]);
   const biggest = purchases.slice().sort((a, b) => b.amount - a.amount)[0];
   return `
-  ${yearCheckCard()}${payAlertCard()}${taxTipCard()}${threePayCard()}${matchCard(true)}${homeRefund()}${recapCard()}${choreCard()}${checkinCard()}${lastYearCard()}${safeCard()}${paceCard()}${upcomingStrip()}${aheadCard()}${risesCard()}${funCard()}
+  ${backupCard()}${yearCheckCard()}${payAlertCard()}${taxTipCard()}${threePayCard()}${matchCard(true)}${homeRefund()}${recapCard()}${choreCard()}${checkinCard()}${lastYearCard()}${safeCard()}${paceCard()}${upcomingStrip()}${aheadCard()}${risesCard()}${funCard()}
   <div class="row" style="margin-bottom:14px"><h1 style="margin:0">${monthLabel(m)}</h1><span class="spacer"></span>${monthSelect(m, 'month')}</div>
   <div class="grid g4">
     <div class="card stat"><div class="lbl">Household income</div><div class="val">${money0(inc)}</div><div class="sub">${data.settings.people.map(p => esc(p) + ' ' + money0(incomeFor(m, p))).join(' · ')}</div></div>
@@ -959,7 +959,7 @@ VIEWS.sync = () => {
     <h2 style="margin-top:18px">${icon('lock').replace('<svg', '<svg style="width:17px;height:17px;vertical-align:-2px"')} Password</h2>
     <div class="help">${data.settings.pwSet ? `The budget file and backups are protected with a password.${crypt.key ? '' : ' <b>This device needs the password.</b>'}` : 'Protect the budget file and backups with a password, so nobody else can read them.'}</div>
     <div class="row" style="margin-top:8px">${data.settings.pwSet ? `${crypt.key ? '' : '<button class="btn primary" data-act="unlock">Enter password</button>'}<button class="btn" data-act="pwSet">Change password</button><button class="btn" data-act="pwOff">Remove password</button>` : '<button class="btn" data-act="pwSet">Set a password</button>'}</div>
-    <h2 style="margin-top:18px">Backup</h2><div class="row"><button class="btn" data-act="exportJson">Download backup</button><button class="btn" data-act="openShared">Restore / merge from file</button></div>
+    <h2 style="margin-top:18px">Backup</h2><div class="small muted" style="margin-bottom:6px">${backupLine()}</div><div class="row"><button class="btn" data-act="exportJson">Download backup</button><button class="btn" data-act="openShared">Restore / merge from file</button></div>
     <h2 style="margin-top:18px">This device</h2><div class="small muted">${liveTx().length} transactions · ${live(data.incomes).length} income sources · ${live(data.statements).length} statements · ${live(data.goals).length} plans · ${live(data.bills).length} bills · ${live(data.accounts).length} accounts${live(data.receipts).length ? ` · ${live(data.receipts).length} receipt photos (${(sum(live(data.receipts), r => r.img.length) * .75 / 1048576).toFixed(1)} MB)` : ''}</div>
     <div class="row" style="margin-top:10px">${data.txns.some(t => t.source === 'demo' && !t.deleted) ? `<button class="btn" data-act="clearDemo">Remove sample data</button>` : ''}<button class="btn danger" data-act="wipe">Erase data on this device</button></div></div>
   </div>`;
@@ -2392,7 +2392,7 @@ const ACT = {
     if (navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file], title: 'family-budget.json'}); return; } catch (e) { if (e.name === 'AbortError') return; } }
     ACT.exportJson(null, null, 'family-budget.json');
   },
-  exportJson: async (el, e, name) => { if (data.settings.pwSet && !crypt.key) return ACT.unlock(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([await sealText(JSON.stringify(data, null, 1))], {type: 'application/json'})); a.download = name || `family-budget-backup-${todayISO()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); },
+  exportJson: async (el, e, name) => { if (data.settings.pwSet && !crypt.key) return ACT.unlock(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([await sealText(JSON.stringify(data, null, 1))], {type: 'application/json'})); a.download = name || `family-budget-backup-${todayISO()}.json`; a.click(); localStorage.setItem(LB_KEY, todayISO()); safeRender(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); },
   mark: el => { const k = el.dataset.k, v = el.dataset.v, m = data.marks.find(x => x.id === k); if (m) Object.assign(m, {v, deleted: !v, updatedAt: now()}); else if (v) data.marks.push({id: k, v, updatedAt: now()}); save(); render(); if (v) toast(v === 'ok' ? 'Marked as not a duplicate' : v === 'needed' ? 'Hidden. Find it under "marked as needed".' : 'Marked as not needed'); },
   goalNew: () => goalModal(null),
   goalEdit: el => goalModal(getLive(data.goals, el.dataset.id)),
@@ -2956,6 +2956,7 @@ function taxPayModal() {
 VIEWS.settings = () => `<h1>Settings</h1>
   <div class="card"><h2>Who's in the household</h2><div class="row">${data.settings.people.map((p, i) => `<label class="f">Person ${i + 1}<input type="text" value="${esc(p)}" data-chg="personName" data-i="${i}"></label>`).join('')}</div></div>
   ${quietCard()}
+  ${helpCard()}
   <div class="card" style="margin-top:16px"><h2>Where you live and taxes</h2>${taxForm()}<div class="small faint" style="margin-top:8px">Used for the tax estimate on the <a href="#tax" data-act="go" data-view="tax">Taxes</a> page.</div></div>
   <div class="card" style="margin-top:16px"><div class="row"><h2 style="margin:0">Income</h2><span class="spacer"></span><button class="btn sm" data-act="incEdit">+ Add income</button><button class="btn sm primary" data-act="stubFor">${icon('upload')} Pay stub</button></div>
     <div class="small muted" style="margin:4px 0 8px">Change any paycheck by hand: amount, how often, taxes and deductions.</div>
@@ -2998,7 +2999,9 @@ const NAGS = [
   ['taxTips', 'Tax reminders', 'Estimated tax deadlines and "you may owe" warnings on Home'],
   ['refundNudge', 'Refund planning card', 'On Home in spring, when a refund is expected'],
   ['recapNudge', 'Monthly recap card', 'On Home in the first week of a month'],
-  ['choreNudge', 'Kids chores card', 'On Home, chores still to tick off today']];
+  ['choreNudge', 'Kids chores card', 'On Home, chores still to tick off today'],
+  ['backup', 'Backup reminders', 'On Home, when nothing has been saved outside this browser for a month'],
+  ['whatsNew', '"What\'s new" after an update', 'A short note listing new features after the app updates']];
 const nag = k => !(data.settings.off || {})[k];
 function quietCard() {
   return `<div class="card" style="margin-top:16px"><h2>Reminders, pop-ups and cards</h2><div class="small muted" style="margin-bottom:8px">Turn off anything you find annoying. Both of you share these settings.</div>
@@ -3414,9 +3417,59 @@ document.addEventListener('dragleave', () => $('#drop')?.classList.remove('over'
 document.addEventListener('drop', async e => { if (ui.view !== 'import') return; e.preventDefault(); $('#drop')?.classList.remove('over'); try { await readFiles(e.dataTransfer.files); } catch (err) { toast(err.message, 6000); } });
 window.addEventListener('storage', e => { if (e.key === STORE_KEY) { data = load(); safeRender(); } });
 
+
+/* ================= keeping data safe, help and what's new ================= */
+const APP_VERSION = '2.1.0', LB_KEY = 'budgie.lastBackup', FIRST_KEY = 'budgie.firstUse', SNOOZE_KEY = 'budgie.backupSnooze', SEEN_KEY = 'budgie.seenVersion';
+const storageInfo = {persisted: null};
+async function keepStorage() {
+  try { if (!navigator.storage?.persist) return; storageInfo.persisted = await navigator.storage.persisted() || await navigator.storage.persist(); } catch { }
+}
+const realData = () => data.txns.some(t => !t.deleted && t.source !== 'demo') || data.incomes.some(i => !i.deleted && i.source !== 'demo');
+const autoSaved = () => sync.state === 'ok' || sync.state === 'syncing';
+function backupLine() {
+  const lb = localStorage.getItem(LB_KEY), keep = storageInfo.persisted;
+  return [autoSaved() ? '✅ Every change is saved automatically to your ' + (sync.kind === 'drive' || gd.fileId ? 'Google Drive file' : 'file') + '.' : lb ? `Last backup downloaded ${dateLabel(lb)}.` : 'No backup downloaded on this device yet.',
+    NATIVE ? '' : keep === true ? 'This browser has agreed to keep the budget even when space runs low.' : keep === false ? 'This browser may clear the budget if space runs low or the app goes unused for a while, so keep a backup or save to a file. Installing the app (Add to Home Screen) helps.' : ''].filter(Boolean).join(' ');
+}
+function backupCard() {
+  if (!nag('backup') || NATIVE && autoSaved() || autoSaved() || !realData()) return '';
+  const today = todayISO(); if (!localStorage.getItem(FIRST_KEY)) localStorage.setItem(FIRST_KEY, today);
+  const snooze = localStorage.getItem(SNOOZE_KEY); if (snooze && snooze > today) return '';
+  const lb = localStorage.getItem(LB_KEY), since = daysBetween(lb || localStorage.getItem(FIRST_KEY), today);
+  if (since < (lb ? 30 : 7)) return '';
+  return `<div class="card ins med" style="margin-bottom:16px"><h2 style="margin:0 0 6px">💾 ${lb ? `Last backup was ${since} days ago` : 'Your budget only lives in this browser'}</h2>
+    <div class="small muted">If the browser clears its storage or this device is lost, the budget goes with it. Save a copy, or have every change saved to a file or your Google Drive.</div>
+    <div class="row" style="margin-top:10px"><button class="btn primary sm" data-act="exportJson">Save a copy now</button><button class="btn sm" data-act="go" data-view="sync">Save automatically</button><button class="btn sm" data-act="backupSnooze">Not now</button></div></div>`;
+}
+const WHATS_NEW = {
+  '2.1.0': ['💾 Backup reminders, and the app asks the browser to keep your budget safe', '🆘 Report a problem from Settings', '✨ This note after each update (turn it off in Settings)'],
+  '2.0.0': ['💵 Pay stubs: upload a PDF or photo and see every line', '🧾 Taxes estimate for where you live', '👧 Kids allowance and chores, retirement, health plans and a monthly recap', '🔕 Turn off any reminder in Settings']};
+function whatsNewModal(all) {
+  const vs = Object.keys(WHATS_NEW).filter(v => all || v === APP_VERSION);
+  $('#modal').innerHTML = `<div class="card"><h2>✨ What's new in Budgie Budget</h2>${vs.map(v => `<div class="small faint" style="margin-top:10px">Version ${v}</div><ul style="margin:6px 0 0;padding-left:20px">${WHATS_NEW[v].map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}
+    <div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn primary" data-act="closeModal">Got it</button></div></div>`;
+  $('#modal').classList.add('show');
+}
+function checkWhatsNew() {
+  const seen = localStorage.getItem(SEEN_KEY); localStorage.setItem(SEEN_KEY, APP_VERSION);
+  if (seen && seen !== APP_VERSION && realData() && nag('whatsNew') && WHATS_NEW[APP_VERSION] && !$('#modal').classList.contains('show')) whatsNewModal(false);
+}
+function helpCard() {
+  const where = NATIVE ? (navigator.userAgent.includes('Mac') ? 'Mac app' : 'Windows app') : 'web app';
+  const body = `\n\n\n---\nBudgie Budget ${APP_VERSION} (${where})\n${navigator.userAgent}\n(No budget data is included.)`;
+  const href = `mailto:support@crowmade.app?subject=${encodeURIComponent('Budgie Budget: problem report')}&body=${encodeURIComponent('What happened, and what did you expect?' + body)}`;
+  return `<div class="card" style="margin-top:16px"><h2>Help</h2><div class="small muted" style="margin-bottom:8px">Something not working, or an idea? The email includes the app version and your browser, but none of your budget.</div>
+    <div class="row"><a class="btn" href="${href}">🆘 Report a problem</a><button class="btn" data-act="whatsNew">✨ What's new</button></div>
+    <div class="small faint" style="margin-top:8px">Budgie Budget ${APP_VERSION} · <a href="${NATIVE ? 'https://budgie.crowmade.app/' : ''}privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="${NATIVE ? 'https://budgie.crowmade.app/' : ''}terms.html" target="_blank" rel="noopener">Terms</a></div></div>`;
+}
+Object.assign(ACT, {
+  backupSnooze: () => { localStorage.setItem(SNOOZE_KEY, addDays(todayISO(), 7)); render(); },
+  whatsNew: () => whatsNewModal(true),
+});
+
 /* ================= start ================= */
 const startView = location.hash.slice(1); if (VIEWS[startView]) ui.view = startView;
-render(); loadKey().then(initSync); remindBills(); remindPace(); setInterval(() => { remindBills(); remindPace(); }, 3600000);
+render(); keepStorage().then(safeRender); checkWhatsNew(); loadKey().then(initSync); remindBills(); remindPace(); setInterval(() => { remindBills(); remindPace(); }, 3600000);
 // Opened from the phone's Share menu (installed app): turn the shared text into a purchase to check
 { const q = new URLSearchParams(location.search), shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join(' ');
   if (shared) { history.replaceState(null, '', location.pathname + '#tx'); ui.view = 'tx'; render(); quickAdd(shared); } }

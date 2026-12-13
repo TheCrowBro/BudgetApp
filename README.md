@@ -69,6 +69,16 @@ On **Taxes**: a W-4 helper (how much extra or less to withhold per paycheck), st
 - **Kids:** allowance (added automatically each payday), chores with a value, spending and a savings goal per child.
 - **Monthly recap:** one page per month to save as a PDF.
 
+## Keeping your budget safe
+
+- The app asks the browser to keep its data even when space runs low (browsers that agree say so on the Sync tab). Installed apps (Add to Home Screen) are kept most reliably.
+- If nothing is saved outside the browser, Home shows a backup reminder: after a week of real use with no backup, then whenever the last backup is over 30 days old. Saving to a file or Google Drive stops it, and it can be turned off in Settings.
+
+## Help and what's new
+
+- Settings → Help has **Report a problem**, which opens an email to support@crowmade.app with the app version and browser filled in, and none of the budget.
+- After an update, a short note lists what's new (once per version; can be turned off in Settings, and reopened from Settings → Help).
+
 ## Quiet settings
 Settings → *Reminders, pop-ups and cards*: switch off any reminder, pop-up or Home card you find annoying (16 of them), or all at once.
 
